@@ -2,6 +2,7 @@
 from django.contrib.auth.models import AbstractUser
 from django.core.validators import MinValueValidator, MaxValueValidator
 from django.db import models
+from django.conf import settings
 
 
 class Usuario(AbstractUser):
@@ -310,3 +311,140 @@ class Entrega(models.Model):
 
     def __str__(self):
         return str(self.circuito_id)
+
+    
+class ActualizacionViabilidad(models.Model):
+
+    class TipoActualizacion(models.TextChoices):
+        AVANCE = "AVANCE", "Avance"
+        BLOQUEO = "BLOQUEO", "Bloqueo o inconveniente"
+        SOLICITUD = "SOLICITUD", "Solicitud de información"
+
+    class EstadoActividad(models.TextChoices):
+        PENDIENTE = "PENDIENTE", "Pendiente"
+        EN_PROCESO = "EN_PROCESO", "En proceso"
+        COMPLETADA = "COMPLETADA", "Completada"
+
+    class Visibilidad(models.TextChoices):
+        CLIENTE = "CLIENTE", "Visible para el cliente"
+        INTERNA = "INTERNA", "Uso interno"
+
+    id_actualizacion_viabilidad = models.BigAutoField(
+        primary_key=True
+    )
+
+    circuito = models.ForeignKey(
+        Servicio,
+        on_delete=models.CASCADE,
+        db_column="circuito",
+        related_name="actualizaciones_viabilidad"
+    )
+
+    usuario = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        db_column="id_usuario",
+        related_name="actualizaciones_viabilidad"
+    )
+
+    fecha_hora = models.DateTimeField(auto_now_add=True)
+
+    tipo_actualizacion = models.CharField(
+        max_length=20,
+        choices=TipoActualizacion.choices
+    )
+
+    estado_actividad = models.CharField(
+        max_length=20,
+        choices=EstadoActividad.choices,
+        default=EstadoActividad.PENDIENTE
+    )
+
+    descripcion = models.TextField()
+    motivo_bloqueo = models.TextField(blank=True)
+    proxima_accion = models.TextField(blank=True)
+    responsable_accion = models.CharField(max_length=150, blank=True)
+
+    visibilidad = models.CharField(
+        max_length=10,
+        choices=Visibilidad.choices,
+        default=Visibilidad.INTERNA
+    )
+
+    class Meta:
+        db_table = "actualizacion_viabilidad"
+        ordering = ["-fecha_hora"]
+        verbose_name = "Actualización de viabilidad"
+        verbose_name_plural = "Actualizaciones de viabilidad"
+
+    def __str__(self):
+        return f"{self.circuito_id} - {self.fecha_hora}"
+
+
+class ActualizacionConstruccion(models.Model):
+
+    class TipoActualizacion(models.TextChoices):
+        AVANCE = "AVANCE", "Avance"
+        BLOQUEO = "BLOQUEO", "Bloqueo o inconveniente"
+        SOLICITUD = "SOLICITUD", "Solicitud de información"
+
+    class EstadoActividad(models.TextChoices):
+        PENDIENTE = "PENDIENTE", "Pendiente"
+        EN_PROCESO = "EN_PROCESO", "En proceso"
+        COMPLETADA = "COMPLETADA", "Completada"
+
+    class Visibilidad(models.TextChoices):
+        CLIENTE = "CLIENTE", "Visible para el cliente"
+        INTERNA = "INTERNA", "Uso interno"
+
+    id_actualizacion_construccion = models.BigAutoField(
+        primary_key=True
+    )
+
+    circuito = models.ForeignKey(
+        Servicio,
+        on_delete=models.CASCADE,
+        db_column="circuito",
+        related_name="actualizaciones_construccion"
+    )
+
+    usuario = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        db_column="id_usuario",
+        related_name="actualizaciones_construccion"
+    )
+
+    fecha_hora = models.DateTimeField(auto_now_add=True)
+
+    tipo_actualizacion = models.CharField(
+        max_length=20,
+        choices=TipoActualizacion.choices
+    )
+
+    estado_actividad = models.CharField(
+        max_length=20,
+        choices=EstadoActividad.choices,
+        default=EstadoActividad.PENDIENTE
+    )
+
+    descripcion = models.TextField()
+    motivo_bloqueo = models.TextField(blank=True)
+    proxima_accion = models.TextField(blank=True)
+    responsable_accion = models.CharField(max_length=150, blank=True)
+
+    visibilidad = models.CharField(
+        max_length=10,
+        choices=Visibilidad.choices,
+        default=Visibilidad.INTERNA
+    )
+
+    class Meta:
+        db_table = "actualizacion_construccion"
+        ordering = ["-fecha_hora"]
+        verbose_name = "Actualización de construcción"
+        verbose_name_plural = "Actualizaciones de construcción"
+
+    def __str__(self):
+        return f"{self.circuito_id} - {self.fecha_hora}"
+
