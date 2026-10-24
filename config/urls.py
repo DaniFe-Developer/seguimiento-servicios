@@ -2,7 +2,10 @@
 from django.contrib import admin
 from django.urls import path
 from django.shortcuts import render, redirect
-from django.contrib.auth import authenticate, login
+from django.contrib.auth import authenticate, login, logout
+
+from servicios.views import confirmar_confidencialidad
+
 
 def login_view(request):
     if request.method == "POST":
@@ -16,6 +19,9 @@ def login_view(request):
         )
 
         if usuario is not None and usuario.is_active:
+            # Mostrar nuevamente el aviso en cada nuevo inicio de sesión.
+            request.session.pop("confidencialidad_confirmada", None)
+
             login(request, usuario)
             return redirect("dashboard")
 
@@ -33,8 +39,23 @@ def dashboard_view(request):
     return render(request, "dashboard/panel.html")
 
 
+def logout_view(request):
+    if request.method == "POST":
+        logout(request)
+        return redirect("login")
+
+    return redirect("dashboard")
+
+
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("", login_view, name="login"),
     path("dashboard/", dashboard_view, name="dashboard"),
+    path("logout/", logout_view, name="logout"),
+path(
+    "confirmar-confidencialidad/",
+    confirmar_confidencialidad,
+    name="confirmar_confidencialidad",
+),
+    
 ]

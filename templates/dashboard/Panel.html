@@ -1,0 +1,144 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PANEL DE CONTROL</title>
+    <link rel="stylesheet" href="{% static 'css/panel.css' %}">
+    <script src="{% static 'js/panel.js' %}" defer></script>
+
+</head>
+
+<body>
+    <header class="topbar">
+        <a href="{% url 'dashboard' %}" class="brand" aria-label="COLTIG, inicio">
+            <img src="{% static 'img/logo.png' %}" alt="Logo COLTIG">
+            <span>COLTIG</span>
+        </a>
+        
+<div class="profile-menu-container">
+    <button type="button" class="profile-icon" id="profile-button">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="8" r="4"></circle>
+            <path d="M4 21a8 8 0 0 1 16 0z"></path>
+        </svg>
+    </button>
+
+    <div class="profile-dropdown" id="profile-dropdown" hidden>
+        <button type="button" id="logout-button">Salir</button>
+    </div>
+</div>
+
+    </header>
+
+    <main class="dashboard">
+        <section class="welcome">
+            <h1>Bienvenido
+                <span>{{ request.user.first_name|default:request.user.username }}</span>
+            </h1>
+            <p>En este espacio encontrarás todas las herramientas necesarias para la gestion</p>
+        </section>
+
+        <section class="modules" aria-label="Módulos de COLTIG ">
+            <article class="module-card">
+                <div class="module-icon">
+                    <img src="https://cdn-icons-png.flaticon.com/512/3313/3313788.png" alt="Icono de seguimiento"
+                        loading="lazy">
+                </div>
+
+                <h2>Seguimiento</h2>
+                <p>
+                    Consulta el estado de los servicios en sus etapas de ciclo de vida
+                </p>
+
+                <a href="#seguimiento" class="module-button">
+                    Ver todo <span aria-hidden="true">→</span>
+                </a>
+
+            </article>
+
+            <article class="module-card">
+                <div class="module-icon">
+                    <img src="https://cdn-icons-png.flaticon.com/512/4505/4505756.png" alt="Icono de CMDB"
+                        loading="lazy">
+                </div>
+
+                <h2>CMDB</h2>
+                <p>
+                    Consultar la información centralizada de servicios cliente
+                </p>
+
+                <a href="#cmdb" class="module-button">
+                    Ver todo <span aria-hidden="true">→</span>
+                </a>
+            </article>
+
+            <article class="module-card">
+                <div class="module-icon">
+                    <img src="https://cdn-icons-png.flaticon.com/512/33/33308.png" alt="Icono de usuarios"
+                        loading="lazy">
+                </div>
+
+                <h2>Usuarios NO EN GESTION</h2>
+                <p>
+                    Este modulo no sera presentad en esta oación, se tien previsto para la entrega final
+                </p>
+
+                <a href="#usuarios" class="module-button">
+                    Ver todo <span aria-hidden="true">→</span>
+                </a>
+            </article>
+
+        </section>
+    </main>
+
+    {% if not request.session.confidencialidad_confirmada %}
+    <div class="modal-overlay" id="confidencialidad-modal">
+        <section class="confidentiality-modal" role="dialog" aria-modal="true" aria-labelledby="confidentiality-title">
+
+            <h2 id="confidentiality-title">Aviso</h2>
+
+            <div class="confidentiality-content">
+                <p>
+                    Este software es propiedad de COLTIG y está destinado
+                    exclusivamente para el uso de personas que cuenten
+                    con la debida autorización.
+                </p>
+
+                <p>
+                    Toda validación, consulta, modificación, acceso o ejecución
+                    deberá realizarse previa y respectivamente verificada,
+                    conforme a los permisos y procedimientos establecidos por COLTIG.
+                </p>
+
+                <p>
+                    El acceso, uso, manipulación o intento de acceso sin la debida
+                    autorización está estrictamente prohibido y podrá dar lugar a
+                    las acciones administrativas, civiles y/o penales que correspondan,
+                    de conformidad con la legislación aplicable.
+                </p>
+
+                <p>
+                    Cada usuario es responsable de verificar que cuenta con las
+                    autorizaciones necesarias antes de realizar cualquier operación
+                    dentro del sistema.
+                </p>
+            </div>
+
+            <div class="modal-actions">
+                <button type="button" id="modal-exit" class="button-exit">
+                    Salir
+                </button>
+
+                <button type="button" id="modal-continue" class="button-continue">
+                    Continuar
+                </button>
+            </div>
+        </section>
+    </div>
+    {% endif %}
+</body>
+
+</html>
