@@ -11,7 +11,10 @@ from pathlib import Path
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 
-# Seguridad
+# ==========================================
+# SEGURIDAD
+# ==========================================
+
 SECRET_KEY = os.environ.get("COLTIG_SECRET_KEY")
 
 if not SECRET_KEY:
@@ -24,11 +27,20 @@ DEBUG = os.environ.get("COLTIG_DEBUG", "True").lower() == "true"
 ALLOWED_HOSTS = (
     ["localhost", "127.0.0.1"]
     if DEBUG
-    else os.environ.get("COLTIG_ALLOWED_HOSTS", "").split(",")
+    else [
+        host.strip()
+        for host in os.environ.get(
+            "COLTIG_ALLOWED_HOSTS", ""
+        ).split(",")
+        if host.strip()
+    ]
 )
 
 
-# Aplicaciones instaladas
+# ==========================================
+# APLICACIONES INSTALADAS
+# ==========================================
+
 INSTALLED_APPS = [
     "django.contrib.admin",
     "django.contrib.auth",
@@ -40,7 +52,10 @@ INSTALLED_APPS = [
 ]
 
 
-# Middleware
+# ==========================================
+# MIDDLEWARE
+# ==========================================
+
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
@@ -51,6 +66,10 @@ MIDDLEWARE = [
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
+
+# ==========================================
+# URLS Y PLANTILLAS
+# ==========================================
 
 ROOT_URLCONF = "config.urls"
 
@@ -72,7 +91,10 @@ TEMPLATES = [
 WSGI_APPLICATION = "config.wsgi.application"
 
 
-# Base de datos PostgreSQL
+# ==========================================
+# BASE DE DATOS POSTGRESQL
+# ==========================================
+
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.postgresql",
@@ -86,7 +108,10 @@ DATABASES = {
 }
 
 
-# Validación de contraseñas
+# ==========================================
+# VALIDACIÓN DE CONTRASEÑAS
+# ==========================================
+
 AUTH_PASSWORD_VALIDATORS = [
     {
         "NAME": (
@@ -115,7 +140,10 @@ AUTH_PASSWORD_VALIDATORS = [
 ]
 
 
-# Idioma, fechas y zona horaria
+# ==========================================
+# IDIOMA Y ZONA HORARIA
+# ==========================================
+
 LANGUAGE_CODE = "es-co"
 TIME_ZONE = "America/Bogota"
 
@@ -123,21 +151,41 @@ USE_I18N = True
 USE_TZ = True
 
 
-# Archivos estáticos
-STATIC_URL = "static/"
+# ==========================================
+# ARCHIVOS ESTÁTICOS: CSS, JS E IMÁGENES
+# ==========================================
+
+# URL utilizada en las plantillas Django
+STATIC_URL = "/static/"
+
+# Carpeta static en la raíz del proyecto
+STATICFILES_DIRS = [
+    BASE_DIR / "static",
+]
+
+# Destino de los archivos estáticos recopilados
+# para producción. No es la carpeta fuente.
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
 
-# Archivos multimedia
-MEDIA_URL = "media/"
+# ==========================================
+# ARCHIVOS MULTIMEDIA
+# ==========================================
+
+MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
 
 
-# Tipo de clave primaria predeterminada
+# ==========================================
+# CONFIGURACIÓN GENERAL
+# ==========================================
+
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
+# Correo electrónico para desarrollo local
+EMAIL_BACKEND = (
+    "django.core.mail.backends.console.EmailBackend"
+)
 
-# Correo electrónico para desarrollo
-EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
-
+# Modelo de usuario personalizado de COLTIG
 AUTH_USER_MODEL = "servicios.Usuario"
