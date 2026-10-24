@@ -1,0 +1,108 @@
+
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>INICIO DE SESIÓN | COLTIG</title>
+
+    <!-- Relación CSS -->
+    <link rel="stylesheet" href="{% static 'css/login.css' %}">
+
+    <!-- Relación JS -->
+    <script src="{% static 'js/login.js' %}" defer></script>
+</head>
+
+<body>
+    <main class="login-page">
+        <section class="login-container">
+
+            <!-- Logo -->
+            <div class="logo">
+                <img
+                    src="{% static 'img/logo.png' %}"
+                    alt="Logo COLTIG"
+                    class="logo-image"
+                    width="160"
+                    height="60"
+                >
+            </div>
+
+            <!-- Inicio de sesión -->
+            <div class="login-card">
+                <h1>Iniciar sesión</h1>
+
+                <p class="login-description">
+                    Ingresa tus credenciales para acceder a la plataforma.
+                </p>
+
+                <form id="login-form" method="post">
+                    {% csrf_token %}
+
+                    <!-- Usuario -->
+                    <div class="form-group">
+                        <label for="username">Usuario</label>
+                        
+                        <input
+                            type="text"
+                            id="username"
+                            name="username"
+                            placeholder="Ingresa tu usuario"
+                            autocomplete="username"
+                            required
+                        >
+                    </div>
+
+                    <!-- Contraseña -->
+                    <div class="form-group">
+                        <label for="password">Contraseña</label>
+
+                        <div class="password-field">
+                            <input
+                                type="password"
+                                id="password"
+                                name="password"
+                                placeholder="Ingresa tu contraseña"
+                                autocomplete="current-password"
+                                required
+                            >
+
+                            <button
+                                type="button"
+                                id="toggle-password"
+                                class="password-toggle"
+                                aria-label="Mostrar contraseña"
+                                aria-pressed="false"
+                            >Ver</button>
+                        </div>
+                    </div>
+
+                    <!-- Mensaje de error de Django -->
+{% if error %}
+<div class="modal-error-overlay" id="modal-error"
+     role="alertdialog" aria-modal="true"
+     aria-labelledby="modal-error-title">
+    <div class="modal-error-box">
+        <div class="modal-error-icon">!</div>
+        <h2 id="modal-error-title">Acceso denegado</h2>
+        <p>El usuario o la contraseña son incorrectos.</p>
+        <button type="button" id="cerrar-modal-error">
+            Entendido
+        </button>
+    </div>
+</div>
+{% endif %}
+
+                    <!-- Botón de inicio de sesión -->
+                    <button type="submit" class="login-button">
+                        Iniciar sesión
+                        <span aria-hidden="true">→</span>
+                    </button>
+                </form>
+            </div>
+
+        </section>
+    </main>
+</body>
+</html>
