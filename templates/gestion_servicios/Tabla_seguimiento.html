@@ -1,14 +1,14 @@
-
 {% load static %}
 <!DOCTYPE html>
 <html lang="es">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>Seguimiento servicio | COLTIG</title>
 
-    <link rel="stylesheet" href="{% static 'css/seguimiento.css' %}">
+    <link rel="stylesheet" href="{% static 'css/seguimiento.css' %}?v=2">
     <script src="{% static 'js/seguimiento.js' %}" defer></script>
 </head>
 
@@ -25,29 +25,20 @@
             <nav class="navigation" aria-label="Menú principal">
 
                 <a href="{% url 'seguimiento' %}" class="nav-link active">
-                    <img
-                        src="https://cdn-icons-png.flaticon.com/512/3313/3313788.png"
-                        alt=""
-                        class="nav-icon"
-                    >
+                    <img src="https://cdn-icons-png.flaticon.com/512/3313/3313788.png"
+                         alt="" class="nav-icon">
                     <span>Seguimiento</span>
                 </a>
 
                 <a href="#" class="nav-link" data-placeholder="CMDB">
-                    <img
-                        src="https://cdn-icons-png.flaticon.com/512/4505/4505756.png"
-                        alt=""
-                        class="nav-icon"
-                    >
+                    <img src="https://cdn-icons-png.flaticon.com/512/4505/4505756.png"
+                         alt="" class="nav-icon">
                     <span>CMDB</span>
                 </a>
 
                 <a href="#" class="nav-link" data-placeholder="Usuarios">
-                    <img
-                        src="https://cdn-icons-png.flaticon.com/512/3330/33308.png"
-                        alt=""
-                        class="nav-icon"
-                    >
+                    <img src="https://cdn-icons-png.flaticon.com/512/3330/33308.png"
+                         alt="" class="nav-icon">
                     <span>Usuarios</span>
                 </a>
 
@@ -81,23 +72,17 @@
                         title="Menú de usuario"
                         aria-label="Abrir menú de usuario"
                         aria-expanded="false"
-                        aria-controls="profile-dropdown"
-                    >
-                        <svg
-                            viewBox="0 0 24 24"
-                            aria-hidden="true"
-                            focusable="false"
-                        >
+                        aria-controls="profile-dropdown">
+
+                        <svg viewBox="0 0 24 24"
+                             aria-hidden="true"
+                             focusable="false">
                             <circle cx="12" cy="8" r="4"></circle>
                             <path d="M4 21a8 8 0 0 1 16 0z"></path>
                         </svg>
                     </button>
 
-                    <div
-                        class="profile-dropdown"
-                        id="profile-dropdown"
-                        hidden
-                    >
+                    <div class="profile-dropdown" id="profile-dropdown" hidden>
                         <form method="post" action="{% url 'logout' %}">
                             {% csrf_token %}
 
@@ -121,7 +106,7 @@
                         <h1>Seguimiento servicios</h1>
 
                         <p class="page-description">
-                            Consulta el estado y avance de los servicios registrados.
+                            Consulta la etapa actual y el avance de los servicios registrados.
                         </p>
                     </div>
 
@@ -140,19 +125,24 @@
 
                         <div class="filters">
 
+                            <!-- FILTRO POR ETAPA ACTUAL -->
                             <label class="filter-control">
                                 <span class="visually-hidden">
-                                    Filtrar por estado
+                                    Filtrar por etapa
                                 </span>
 
                                 <select id="filtro-estado">
-                                    <option value="">Todos los estados</option>
-                                    <option value="ACTIVO">Activo</option>
+                                    <option value="">Todas las etapas</option>
+                                    <option value="VIABILIDAD">Viabilidad</option>
+                                    <option value="CONSTRUCCION">Construcción</option>
+                                    <option value="EQUIPOS">Equipos</option>
+                                    <option value="MIGRACION">Migración</option>
+                                    <option value="ENTREGA">Entrega</option>
                                     <option value="FINALIZADO">Finalizado</option>
-                                    <option value="CANCELADO">Cancelado</option>
                                 </select>
                             </label>
 
+                            <!-- BÚSQUEDA -->
                             <label class="search-control">
                                 <span class="visually-hidden">
                                     Buscar servicios
@@ -162,23 +152,19 @@
                                     type="search"
                                     id="buscar-servicio"
                                     placeholder="Buscar circuito o cliente..."
-                                    autocomplete="off"
-                                >
+                                    autocomplete="off">
                             </label>
 
                         </div>
 
-                        <a
-                            href="{% url 'agregar_servicio' %}"
-                            class="button-export"
-                        >
+                        <a href="{% url 'agregar_servicio' %}" class="button-export">
                             <span aria-hidden="true">+</span>
                             Agregar servicio
                         </a>
 
                     </div>
 
-                    <!-- TABLA -->
+                    <!-- TABLA DE SERVICIOS -->
                     <div class="table-scroll">
 
                         <table class="services-table">
@@ -201,58 +187,60 @@
 
                                 <tr
                                     data-circuito="{{ servicio.circuito }}"
-                                    data-estado="{{ servicio.estado }}"
-                                    data-busqueda="{{ servicio.circuito }} {{ servicio.viabilidad.cliente|default:'' }} {{ servicio.viabilidad.sede|default:'' }}"
-                                >
+                                    data-estado="{{ servicio.fase_actual }}"
+                                    data-busqueda="{{ servicio.circuito }} {{ servicio.viabilidad.cliente|default:'' }} {{ servicio.viabilidad.sede|default:'' }}">
 
+                                    <!-- CIRCUITO -->
                                     <td class="circuit-cell">
                                         {{ servicio.circuito }}
                                     </td>
 
+                                    <!-- CLIENTE -->
                                     <td>
                                         {{ servicio.viabilidad.cliente|default:"—" }}
                                     </td>
 
+                                    <!-- SEDE -->
                                     <td>
                                         {{ servicio.viabilidad.sede|default:"—" }}
                                     </td>
 
+                                    <!-- FASE ACTUAL -->
                                     <td>
                                         <span class="phase-label">
                                             {{ servicio.get_fase_actual_display }}
                                         </span>
                                     </td>
 
+                                    <!-- AVANCE -->
                                     <td>
                                         <div class="progress-cell">
 
                                             <div class="progress-track">
-                                                <span
-                                                    style="width: {{ servicio.porcentaje_avance }}%"
-                                                ></span>
+                                                <span style="width: {{ servicio.porcentaje_avance|default:0 }}%"></span>
                                             </div>
 
                                             <small>
-                                                {{ servicio.porcentaje_avance }}%
+                                                {{ servicio.porcentaje_avance|default:0 }}%
                                             </small>
 
                                         </div>
                                     </td>
 
+                                    <!-- ESTADO: ETAPA ACTUAL REGISTRADA -->
                                     <td>
-                                        <span class="status-badge status-{{ servicio.estado|lower }}">
-                                            {{ servicio.get_estado_display }}
+                                        <span class="status-badge status-{{ servicio.fase_actual|lower }}">
+                                            {{ servicio.get_fase_actual_display }}
                                         </span>
                                     </td>
 
+                                    <!-- ACCIÓN: ABRIR DETALLE DEL CIRCUITO -->
                                     <td>
-                                        <button
-                                            type="button"
-                                            class="button-detail"
-                                            data-circuito="{{ servicio.circuito }}"
-                                        >
+                                        <a
+                                            href="{% url 'detalle_servicio' servicio.circuito %}"
+                                            class="button-detail">
                                             Ver
-                                        </button>
+                                        </a>
                                     </td>
 
                                 </tr>
@@ -267,8 +255,7 @@
                                             <img
                                                 src="https://cdn-icons-png.flaticon.com/512/864/864685.png"
                                                 alt=""
-                                                class="empty-icon"
-                                            >
+                                                class="empty-icon">
 
                                             <h3>No hay servicios registrados</h3>
 
@@ -310,12 +297,7 @@
     </div>
 
     <!-- NOTIFICACIONES -->
-    <div
-        class="toast"
-        id="toast"
-        role="status"
-        aria-live="polite"
-    ></div>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 </body>
 </html>

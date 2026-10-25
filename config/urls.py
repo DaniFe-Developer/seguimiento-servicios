@@ -10,6 +10,7 @@ from servicios.views import (
     agregar_servicio_view,
     guardar_actualizacion_viabilidad,
     listar_actualizaciones_viabilidad,
+    detalle_servicio_view,
 )
 
 
@@ -71,6 +72,12 @@ urlpatterns = [
         "agregar-servicio/",
         agregar_servicio_view,
         name="agregar_servicio",
+    ),
+
+    path(
+        "servicios/<str:circuito>/detalle/",
+        detalle_servicio_view,
+        name="detalle_servicio",
     ),
 
     path(

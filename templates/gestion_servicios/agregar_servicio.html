@@ -81,11 +81,9 @@
                     aria-expanded="false"
                     aria-controls="profile-dropdown"
                 >
-                    <svg
-                        viewBox="0 0 24 24"
-                        aria-hidden="true"
-                        focusable="false"
-                    >
+                    <svg viewBox="0 0 24 24"
+                         aria-hidden="true"
+                         focusable="false">
                         <circle cx="12" cy="8" r="4"></circle>
                         <path d="M4 21a8 8 0 0 1 16 0z"></path>
                     </svg>
@@ -110,55 +108,25 @@
                     <p class="eyebrow">GESTIÓN DE SERVICIOS</p>
                     <h1>Agregar servicio</h1>
                     <p class="page-description">
-                        Registra los datos iniciales para gestionar el ciclo
-                        de vida del servicio.
+                        Registra los datos iniciales del cliente, la sede
+                        y el servicio de telecomunicaciones.
                     </p>
                 </div>
             </div>
 
-            <!-- TARJETA DEL SERVICIO -->
+            <!-- FORMULARIO DE REGISTRO -->
             <section class="table-card" aria-label="Registro de servicio">
 
-                <!-- FASES DEL CICLO DE VIDA -->
-                <div class="lifecycle" aria-label="Fases del ciclo de vida">
-                    <div class="lifecycle-step active" aria-current="step">
-                        <span class="step-number">1</span>
-                        <span>Viabilidad</span>
-                    </div>
-
-                    <div class="lifecycle-step">
-                        <span class="step-number">2</span>
-                        <span>Construcción</span>
-                    </div>
-
-                    <div class="lifecycle-step">
-                        <span class="step-number">3</span>
-                        <span>Equipos</span>
-                    </div>
-
-                    <div class="lifecycle-step">
-                        <span class="step-number">4</span>
-                        <span>Migración</span>
-                    </div>
-
-                    <div class="lifecycle-step">
-                        <span class="step-number">5</span>
-                        <span>Entrega</span>
-                    </div>
-
-                    <div class="lifecycle-progress">0%</div>
-                </div>
-
-                <!-- FORMULARIO DE VIABILIDAD -->
                 <form id="form-agregar-servicio" method="post">
                     {% csrf_token %}
 
                     <div class="form-content">
 
                         <div class="section-heading">
-                            <h2>Información de viabilidad</h2>
+                            <h2>Información del servicio</h2>
                             <p>
-                                Completa los datos del cliente y del servicio.
+                                Completa los campos obligatorios para registrar
+                                un nuevo servicio.
                             </p>
                         </div>
 
@@ -332,67 +300,18 @@
 
                         </div>
 
-                        <!-- COMENTARIOS -->
-                        <div class="form-field comments-field">
-                            <label for="comentarios">Comentarios</label>
-
-                            <div class="comments-container">
-                                <textarea
-                                    id="comentarios"
-                                    name="comentarios"
-                                    rows="3"
-                                    placeholder="Escribe un comentario..."
-                                    aria-label="Comentarios del servicio"
-                                ></textarea>
-
-                                <div class="comments-actions">
-                                    <button
-                                        type="button"
-                                        id="editar-comentario"
-                                        title="Editar comentario"
-                                        aria-label="Editar comentario"
-                                    >
-                                        <img
-                                            src="https://cdn-icons-png.flaticon.com/512/1159/1159633.png"
-                                            alt=""
-                                        >
-                                    </button>
-
-                                    <button
-                                        type="button"
-                                        id="ver-comentario"
-                                        title="Ver comentario"
-                                        aria-label="Ver comentario"
-                                    >
-                                        <img
-                                            src="https://cdn-icons-png.flaticon.com/512/159/159604.png"
-                                            alt=""
-                                        >
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- BOTONES DE ACCIÓN -->
+                        <!-- BOTONES -->
                         <div class="form-actions">
-                            <a
-                                href="{% url 'seguimiento' %}"
-                                class="button-cancel"
-                            >
-                                Cancelar
+
+                            <a href="{% url 'seguimiento' %}"
+                               class="button-cancel">
+                                Regresar
                             </a>
 
                             <button type="submit" class="button-save">
-                                Guardar
+                                Guardar servicio
                             </button>
 
-                            <button
-                                type="button"
-                                class="button-next"
-                                id="btn-siguiente-fase"
-                            >
-                                Siguiente fase
-                            </button>
                         </div>
 
                     </div>
@@ -402,7 +321,7 @@
     </main>
 </div>
 
-<!-- MENSAJES DEL SISTEMA -->
+<!-- NOTIFICACIONES -->
 <div
     class="toast"
     id="toast"
