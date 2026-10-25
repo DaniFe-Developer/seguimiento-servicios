@@ -1,0 +1,414 @@
+
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agregar servicio | COLTIG</title>
+
+    <link rel="stylesheet" href="{% static 'css/seguimiento.css' %}">
+    <script src="{% static 'js/seguimiento.js' %}" defer></script>
+</head>
+
+<body>
+<div class="app-layout">
+
+    <!-- MENÚ LATERAL -->
+    <aside class="sidebar">
+        <a href="{% url 'dashboard' %}" class="brand">
+            <img src="{% static 'img/logo.png' %}" alt="Logo COLTIG">
+            <span>COLTIG</span>
+        </a>
+
+        <nav class="navigation" aria-label="Menú principal">
+            <a href="{% url 'seguimiento' %}" class="nav-link active">
+                <img
+                    src="https://cdn-icons-png.flaticon.com/512/3313/3313788.png"
+                    alt=""
+                    class="nav-icon"
+                >
+                <span>Seguimiento</span>
+            </a>
+
+            <a href="#" class="nav-link" data-placeholder="CMDB">
+                <img
+                    src="https://cdn-icons-png.flaticon.com/512/4505/4505756.png"
+                    alt=""
+                    class="nav-icon"
+                >
+                <span>CMDB</span>
+            </a>
+
+            <a href="#" class="nav-link" data-placeholder="Usuarios">
+                <img
+                    src="https://cdn-icons-png.flaticon.com/512/3330/33308.png"
+                    alt=""
+                    class="nav-icon"
+                >
+                <span>Usuarios</span>
+            </a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <span class="status-dot" aria-hidden="true"></span>
+            Sistema COLTIG
+        </div>
+    </aside>
+
+    <!-- CONTENIDO PRINCIPAL -->
+    <main class="main-content">
+
+        <!-- BARRA SUPERIOR -->
+        <header class="topbar">
+            <nav class="breadcrumb" aria-label="Ruta de navegación">
+                <span>COLTIG</span>
+                <span class="breadcrumb-separator" aria-hidden="true">/</span>
+                <a href="{% url 'seguimiento' %}">Seguimiento</a>
+                <span class="breadcrumb-separator" aria-hidden="true">/</span>
+                <strong aria-current="page">Agregar servicio</strong>
+            </nav>
+
+            <!-- PERFIL Y CIERRE DE SESIÓN -->
+            <div class="profile-menu-container">
+                <button
+                    type="button"
+                    class="profile-button"
+                    id="profile-button"
+                    title="Menú de usuario"
+                    aria-label="Abrir menú de usuario"
+                    aria-haspopup="true"
+                    aria-expanded="false"
+                    aria-controls="profile-dropdown"
+                >
+                    <svg
+                        viewBox="0 0 24 24"
+                        aria-hidden="true"
+                        focusable="false"
+                    >
+                        <circle cx="12" cy="8" r="4"></circle>
+                        <path d="M4 21a8 8 0 0 1 16 0z"></path>
+                    </svg>
+                </button>
+
+                <div class="profile-dropdown" id="profile-dropdown" hidden>
+                    <form method="post" action="{% url 'logout' %}">
+                        {% csrf_token %}
+                        <button type="submit" id="logout-button">
+                            Salir
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </header>
+
+        <!-- PÁGINA -->
+        <section class="content">
+
+            <div class="page-heading">
+                <div>
+                    <p class="eyebrow">GESTIÓN DE SERVICIOS</p>
+                    <h1>Agregar servicio</h1>
+                    <p class="page-description">
+                        Registra los datos iniciales para gestionar el ciclo
+                        de vida del servicio.
+                    </p>
+                </div>
+            </div>
+
+            <!-- TARJETA DEL SERVICIO -->
+            <section class="table-card" aria-label="Registro de servicio">
+
+                <!-- FASES DEL CICLO DE VIDA -->
+                <div class="lifecycle" aria-label="Fases del ciclo de vida">
+                    <div class="lifecycle-step active" aria-current="step">
+                        <span class="step-number">1</span>
+                        <span>Viabilidad</span>
+                    </div>
+
+                    <div class="lifecycle-step">
+                        <span class="step-number">2</span>
+                        <span>Construcción</span>
+                    </div>
+
+                    <div class="lifecycle-step">
+                        <span class="step-number">3</span>
+                        <span>Equipos</span>
+                    </div>
+
+                    <div class="lifecycle-step">
+                        <span class="step-number">4</span>
+                        <span>Migración</span>
+                    </div>
+
+                    <div class="lifecycle-step">
+                        <span class="step-number">5</span>
+                        <span>Entrega</span>
+                    </div>
+
+                    <div class="lifecycle-progress">0%</div>
+                </div>
+
+                <!-- FORMULARIO DE VIABILIDAD -->
+                <form id="form-agregar-servicio" method="post">
+                    {% csrf_token %}
+
+                    <div class="form-content">
+
+                        <div class="section-heading">
+                            <h2>Información de viabilidad</h2>
+                            <p>
+                                Completa los datos del cliente y del servicio.
+                            </p>
+                        </div>
+
+                        <div class="viability-grid">
+
+                            <div class="form-field">
+                                <label for="nit">NIT <span>*</span></label>
+                                <input
+                                    type="text"
+                                    id="nit"
+                                    name="nit"
+                                    maxlength="30"
+                                    placeholder="Ingrese el NIT"
+                                    autocomplete="off"
+                                    required
+                                >
+                            </div>
+
+                            <div class="form-field">
+                                <label for="cliente">Cliente <span>*</span></label>
+                                <input
+                                    type="text"
+                                    id="cliente"
+                                    name="cliente"
+                                    maxlength="200"
+                                    placeholder="Nombre del cliente"
+                                    autocomplete="organization"
+                                    required
+                                >
+                            </div>
+
+                            <div class="form-field">
+                                <label for="servicio">Servicio <span>*</span></label>
+                                <input
+                                    type="text"
+                                    id="servicio"
+                                    name="servicio"
+                                    maxlength="150"
+                                    placeholder="Tipo de servicio"
+                                    required
+                                >
+                            </div>
+
+                            <div class="form-field">
+                                <label for="circuito">Circuito <span>*</span></label>
+                                <input
+                                    type="text"
+                                    id="circuito"
+                                    name="circuito"
+                                    maxlength="100"
+                                    placeholder="Código único del circuito"
+                                    required
+                                >
+                            </div>
+
+                            <div class="form-field">
+                                <label for="sede">Sede <span>*</span></label>
+                                <input
+                                    type="text"
+                                    id="sede"
+                                    name="sede"
+                                    maxlength="200"
+                                    placeholder="Nombre de la sede"
+                                    required
+                                >
+                            </div>
+
+                            <div class="form-field">
+                                <label for="departamento">
+                                    Departamento <span>*</span>
+                                </label>
+                                <input
+                                    type="text"
+                                    id="departamento"
+                                    name="departamento"
+                                    maxlength="100"
+                                    placeholder="Departamento"
+                                    required
+                                >
+                            </div>
+
+                            <div class="form-field">
+                                <label for="ciudad">Ciudad <span>*</span></label>
+                                <input
+                                    type="text"
+                                    id="ciudad"
+                                    name="ciudad"
+                                    maxlength="100"
+                                    placeholder="Ciudad"
+                                    required
+                                >
+                            </div>
+
+                            <div class="form-field">
+                                <label for="direccion">
+                                    Dirección <span>*</span>
+                                </label>
+                                <input
+                                    type="text"
+                                    id="direccion"
+                                    name="direccion"
+                                    maxlength="250"
+                                    placeholder="Dirección de instalación"
+                                    required
+                                >
+                            </div>
+
+                            <div class="form-field">
+                                <label for="ancho_banda">
+                                    Ancho de banda <span>*</span>
+                                </label>
+                                <input
+                                    type="text"
+                                    id="ancho_banda"
+                                    name="ancho_banda"
+                                    maxlength="50"
+                                    placeholder="Ej. 100 Mbps"
+                                    required
+                                >
+                            </div>
+
+                            <div class="form-field">
+                                <label for="tecnologia">
+                                    Tecnología <span>*</span>
+                                </label>
+                                <input
+                                    type="text"
+                                    id="tecnologia"
+                                    name="tecnologia"
+                                    maxlength="100"
+                                    placeholder="Ej. Fibra óptica"
+                                    required
+                                >
+                            </div>
+
+                            <div class="form-field">
+                                <label for="proveedor">
+                                    Proveedor <span>*</span>
+                                </label>
+                                <input
+                                    type="text"
+                                    id="proveedor"
+                                    name="proveedor"
+                                    maxlength="150"
+                                    placeholder="Nombre del proveedor"
+                                    required
+                                >
+                            </div>
+
+                            <div class="form-field">
+                                <label for="contratista">Contratista</label>
+                                <input
+                                    type="text"
+                                    id="contratista"
+                                    name="contratista"
+                                    maxlength="150"
+                                    placeholder="Nombre del contratista"
+                                >
+                            </div>
+
+                            <div class="form-field">
+                                <label for="fecha_viabilidad">
+                                    Fecha de viabilidad
+                                </label>
+                                <input
+                                    type="date"
+                                    id="fecha_viabilidad"
+                                    name="fecha_viabilidad"
+                                >
+                            </div>
+
+                        </div>
+
+                        <!-- COMENTARIOS -->
+                        <div class="form-field comments-field">
+                            <label for="comentarios">Comentarios</label>
+
+                            <div class="comments-container">
+                                <textarea
+                                    id="comentarios"
+                                    name="comentarios"
+                                    rows="3"
+                                    placeholder="Escribe un comentario..."
+                                    aria-label="Comentarios del servicio"
+                                ></textarea>
+
+                                <div class="comments-actions">
+                                    <button
+                                        type="button"
+                                        id="editar-comentario"
+                                        title="Editar comentario"
+                                        aria-label="Editar comentario"
+                                    >
+                                        <img
+                                            src="https://cdn-icons-png.flaticon.com/512/1159/1159633.png"
+                                            alt=""
+                                        >
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        id="ver-comentario"
+                                        title="Ver comentario"
+                                        aria-label="Ver comentario"
+                                    >
+                                        <img
+                                            src="https://cdn-icons-png.flaticon.com/512/159/159604.png"
+                                            alt=""
+                                        >
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- BOTONES DE ACCIÓN -->
+                        <div class="form-actions">
+                            <a
+                                href="{% url 'seguimiento' %}"
+                                class="button-cancel"
+                            >
+                                Cancelar
+                            </a>
+
+                            <button type="submit" class="button-save">
+                                Guardar
+                            </button>
+
+                            <button
+                                type="button"
+                                class="button-next"
+                                id="btn-siguiente-fase"
+                            >
+                                Siguiente fase
+                            </button>
+                        </div>
+
+                    </div>
+                </form>
+            </section>
+        </section>
+    </main>
+</div>
+
+<!-- MENSAJES DEL SISTEMA -->
+<div
+    class="toast"
+    id="toast"
+    role="status"
+    aria-live="polite"
+></div>
+
+</body>
+</html>

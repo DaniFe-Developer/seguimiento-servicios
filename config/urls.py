@@ -4,7 +4,13 @@ from django.urls import path
 from django.shortcuts import render, redirect
 from django.contrib.auth import authenticate, login, logout
 
-from servicios.views import confirmar_confidencialidad
+from servicios.views import (
+    confirmar_confidencialidad,
+    seguimiento_view,
+    agregar_servicio_view,
+    guardar_actualizacion_viabilidad,
+    listar_actualizaciones_viabilidad,
+)
 
 
 def login_view(request):
@@ -19,9 +25,7 @@ def login_view(request):
         )
 
         if usuario is not None and usuario.is_active:
-            # Mostrar nuevamente el aviso en cada nuevo inicio de sesión.
             request.session.pop("confidencialidad_confirmada", None)
-
             login(request, usuario)
             return redirect("dashboard")
 
@@ -52,10 +56,31 @@ urlpatterns = [
     path("", login_view, name="login"),
     path("dashboard/", dashboard_view, name="dashboard"),
     path("logout/", logout_view, name="logout"),
-path(
-    "confirmar-confidencialidad/",
-    confirmar_confidencialidad,
-    name="confirmar_confidencialidad",
-),
-    
+
+    path(
+        "confirmar-confidencialidad/",
+        confirmar_confidencialidad,
+        name="confirmar_confidencialidad",
+    ),
+    path(
+        "seguimiento/",
+        seguimiento_view,
+        name="seguimiento",
+    ),
+    path(
+        "agregar-servicio/",
+        agregar_servicio_view,
+        name="agregar_servicio",
+    ),
+
+    path(
+        "servicios/<str:circuito>/viabilidad/actualizaciones/",
+        guardar_actualizacion_viabilidad,
+        name="guardar_actualizacion_viabilidad",
+    ),
+    path(
+        "servicios/<str:circuito>/viabilidad/historial/",
+        listar_actualizaciones_viabilidad,
+        name="listar_actualizaciones_viabilidad",
+    ),
 ]

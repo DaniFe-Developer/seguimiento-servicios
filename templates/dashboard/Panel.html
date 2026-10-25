@@ -17,19 +17,19 @@
             <img src="{% static 'img/logo.png' %}" alt="Logo COLTIG">
             <span>COLTIG</span>
         </a>
-        
-<div class="profile-menu-container">
-    <button type="button" class="profile-icon" id="profile-button">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-            <circle cx="12" cy="8" r="4"></circle>
-            <path d="M4 21a8 8 0 0 1 16 0z"></path>
-        </svg>
-    </button>
 
-    <div class="profile-dropdown" id="profile-dropdown" hidden>
-        <button type="button" id="logout-button">Salir</button>
-    </div>
-</div>
+        <div class="profile-menu-container">
+            <button type="button" class="profile-icon" id="profile-button">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="12" cy="8" r="4"></circle>
+                    <path d="M4 21a8 8 0 0 1 16 0z"></path>
+                </svg>
+            </button>
+
+            <div class="profile-dropdown" id="profile-dropdown" hidden>
+                <button type="button" id="logout-button">Salir</button>
+            </div>
+        </div>
 
     </header>
 
@@ -53,7 +53,7 @@
                     Consulta el estado de los servicios en sus etapas de ciclo de vida
                 </p>
 
-                <a href="#seguimiento" class="module-button">
+                <a href="{% url 'seguimiento' %}" class="module-button">
                     Ver todo <span aria-hidden="true">→</span>
                 </a>
 
