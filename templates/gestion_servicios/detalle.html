@@ -117,7 +117,9 @@
                 data-fase-actual="{{ servicio.fase_actual|escape }}"
                 data-tipo-usuario="{{ request.user.tipo_usuario|default:''|escape }}"
                 data-guardar-actualizacion-url="{% url 'guardar_actualizacion_viabilidad' servicio.circuito %}"
-                data-historial-viabilidad-url="{% url 'listar_actualizaciones_viabilidad' servicio.circuito %}">
+                data-historial-viabilidad-url="{% url 'listar_actualizaciones_viabilidad' servicio.circuito %}"
+                data-guardar-actualizacion-construccion-url="{% url 'guardar_actualizacion_construccion' servicio.circuito %}"
+                data-historial-construccion-url="{% url 'listar_actualizaciones_construccion' servicio.circuito %}">
 
                 <!-- FASES DEL CICLO DE VIDA -->
                 <div class="lifecycle detalle-lifecycle"
@@ -446,7 +448,7 @@
                         </section>
                     </section>
 
-                    <!-- FASE 2: CONSTRUCCIÓN -->
+                    <!-- FASE 2: CONSTRUCCIÓN / INSTALACIÓN UK -->
                     <section
                         class="form-content fase-contenido"
                         data-phase-panel="CONSTRUCCION"
@@ -455,11 +457,63 @@
 
                         <div class="section-heading">
                             <h2>Construcción / Instalación UK</h2>
-                            <p>
-                                Aquí se mostrarán los datos de construcción
-                                cuando estén conectados a sus registros.
-                            </p>
+                            <p>Registra la información de la conexión externa e interna y consulta el historial de actividades del circuito.</p>
                         </div>
+
+                        <div class="viability-grid detalle-viability-grid">
+                            <div class="form-field">
+                                <label for="construccion-nodo-a">Nodo A (externo)</label>
+                                <input id="construccion-nodo-a" name="nodo_a" type="text" maxlength="100"
+                                       value="{{ servicio.construccion.nodo_a|default:'' }}">
+                            </div>
+                            <div class="form-field">
+                                <label for="construccion-odf-externo">ODF externo</label>
+                                <input id="construccion-odf-externo" name="odf_externo" type="text" maxlength="100"
+                                       value="{{ servicio.construccion.odf_externo|default:'' }}">
+                            </div>
+                            <div class="form-field">
+                                <label for="construccion-posiciones-externas">Posiciones externas</label>
+                                <input id="construccion-posiciones-externas" name="posiciones_externas" type="text" maxlength="100"
+                                       value="{{ servicio.construccion.posiciones_externas|default:'' }}">
+                            </div>
+                            <div class="form-field">
+                                <label for="construccion-nodo-b">Nodo B (interno)</label>
+                                <input id="construccion-nodo-b" name="nodo_b" type="text" maxlength="100"
+                                       value="{{ servicio.construccion.nodo_b|default:'' }}">
+                            </div>
+                            <div class="form-field">
+                                <label for="construccion-odf-interno">ODF interno</label>
+                                <input id="construccion-odf-interno" name="odf_interno" type="text" maxlength="100"
+                                       value="{{ servicio.construccion.odf_interno|default:'' }}">
+                            </div>
+                            <div class="form-field">
+                                <label for="construccion-posiciones-internas">Posiciones internas</label>
+                                <input id="construccion-posiciones-internas" name="posiciones_internas" type="text" maxlength="100"
+                                       value="{{ servicio.construccion.posiciones_internas|default:'' }}">
+                            </div>
+                            <div class="form-field">
+                                <label for="construccion-fecha">Fecha de construcción</label>
+                                <input id="construccion-fecha" name="fecha_construccion" type="date"
+                                       value="{{ servicio.construccion.fecha_construccion|date:'Y-m-d' }}">
+                            </div>
+                        </div>
+
+                        <!-- HISTORIAL DE CONSTRUCCIÓN -->
+                        <section class="historial-section">
+                            <div class="section-heading historial-heading">
+                                <div>
+                                    <h3>Historial de construcción</h3>
+                                    <p>Consulta los avances, bloqueos y solicitudes registrados para Instalación UK.</p>
+                                </div>
+                                <button type="button" class="button-secondary" id="abrir-formulario-actualizacion-construccion">
+                                    Agregar actualización
+                                </button>
+                            </div>
+                            <div id="estado-historial-construccion" class="historial-vacio" role="status" aria-live="polite">
+                                Selecciona la fase Construcción para consultar el historial.
+                            </div>
+                            <div id="lista-historial-construccion" class="historial-lista"></div>
+                        </section>
                     </section>
 
                     <!-- FASE 3: EQUIPOS -->
@@ -472,6 +526,7 @@
                         <div class="section-heading">
                             <h2>Equipos</h2>
                             <p>
+                                <h1>equipos</h1>
                                 Aquí se mostrarán los equipos asociados al circuito.
                             </p>
                         </div>
@@ -655,6 +710,64 @@
                                 id="guardar-actualizacion">
                                 Guardar actualización
                             </button>
+                        </div>
+                    </form>
+                </div>
+                {% endif %}
+
+                <!-- FORMULARIO INDEPENDIENTE DE ACTUALIZACIONES DE CONSTRUCCIÓN -->
+                {% if servicio.fase_actual == "CONSTRUCCION" %}
+                <div id="contenedor-formulario-actualizacion-construccion" class="actualizacion-panel" hidden>
+                    <form id="form-actualizacion-construccion" method="post">
+                        {% csrf_token %}
+                        <div class="section-heading">
+                            <h3>Nueva actualización de construcción</h3>
+                            <p>Registra un avance, una solicitud o un bloqueo de Instalación UK.</p>
+                        </div>
+                        <div class="viability-grid">
+                            <div class="form-field">
+                                <label for="construccion-actualizacion-tipo">Tipo de actualización</label>
+                                <select id="construccion-actualizacion-tipo" name="tipo_actualizacion" required>
+                                    <option value="">Selecciona una opción</option>
+                                    <option value="AVANCE">Avance</option>
+                                    <option value="BLOQUEO">Bloqueo</option>
+                                    <option value="SOLICITUD">Solicitud</option>
+                                </select>
+                            </div>
+                            <div class="form-field">
+                                <label for="construccion-actualizacion-estado">Estado de la actividad</label>
+                                <select id="construccion-actualizacion-estado" name="estado_actividad" required>
+                                    <option value="">Selecciona una opción</option>
+                                    <option value="PENDIENTE">Pendiente</option>
+                                    <option value="EN_PROCESO">En proceso</option>
+                                    <option value="COMPLETADA">Completada</option>
+                                </select>
+                            </div>
+                            <div class="form-field">
+                                <label for="construccion-actualizacion-descripcion">Descripción</label>
+                                <textarea id="construccion-actualizacion-descripcion" name="descripcion" rows="4" maxlength="2000" required></textarea>
+                            </div>
+                            <div class="form-field">
+                                <label for="construccion-actualizacion-proxima-accion">Próxima acción</label>
+                                <input id="construccion-actualizacion-proxima-accion" name="proxima_accion" type="text" maxlength="500">
+                            </div>
+                            <div class="form-field">
+                                <label for="construccion-actualizacion-responsable">Responsable de la acción</label>
+                                <input id="construccion-actualizacion-responsable" name="responsable_accion" type="text" maxlength="150">
+                            </div>
+                            <div class="form-field">
+                                <label for="construccion-actualizacion-visibilidad">Visibilidad</label>
+                                <select id="construccion-actualizacion-visibilidad" name="visibilidad" required>
+                                    <option value="">Selecciona una opción</option>
+                                    <option value="INTERNA">Interna</option>
+                                    <option value="CLIENTE">Cliente</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div id="mensaje-actualizacion-construccion" role="status" aria-live="polite"></div>
+                        <div class="form-actions">
+                            <button type="button" class="button-cancel" id="cancelar-actualizacion-construccion">Cancelar</button>
+                            <button type="submit" class="button-save" id="guardar-actualizacion-construccion">Guardar actualización</button>
                         </div>
                     </form>
                 </div>

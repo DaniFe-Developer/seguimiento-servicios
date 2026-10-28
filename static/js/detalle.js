@@ -1,4 +1,3 @@
-
 /* =========================================================
    COLTIG — Detalle del servicio
    Archivo: static/js/detalle.js
@@ -15,9 +14,9 @@ document.addEventListener("DOMContentLoaded", () => {
     inicializarNavegacion();
     inicializarFases(detalle);
     inicializarFormulario();
-    inicializarHistorial(detalle);
+    inicializarHistorial(detalle, "VIABILIDAD");
+    inicializarHistorial(detalle, "CONSTRUCCION");
 });
-
 
 /* =========================================================
    MENÚ DE PERFIL
@@ -56,12 +55,12 @@ function inicializarMenuPerfil() {
     document.addEventListener("keydown", (event) => {
         if (event.key === "Escape") {
             cerrarMenu();
+            boton.focus();
         }
     });
 
     cerrarMenu();
 }
-
 
 /* =========================================================
    NAVEGACIÓN DE MÓDULOS
@@ -79,9 +78,8 @@ function inicializarNavegacion() {
     });
 }
 
-
 /* =========================================================
-   CICLO DE VIDA Y BLOQUEO DE EDICIÓN
+   CICLO DE VIDA Y PERMISOS
    ========================================================= */
 
 function inicializarFases(detalle) {
@@ -101,29 +99,29 @@ function inicializarFases(detalle) {
         },
         {
             codigo: "CONSTRUCCION",
-            nombre: "Construcción",
-            descripcion: "Consulta la información de construcción e instalación."
+            nombre: "Construcción UK",
+            descripcion: "Gestiona la construcción externa e interna."
         },
         {
             codigo: "EQUIPOS",
             nombre: "Equipos",
-            descripcion: "Consulta la información de los equipos del circuito."
+            descripcion: "Consulta la información de los equipos."
         },
         {
             codigo: "MIGRACION",
             nombre: "Migración",
-            descripcion: "Consulta la información registrada de migración."
+            descripcion: "Consulta la información de migración."
         },
         {
             codigo: "ENTREGA",
             nombre: "Entrega",
-            descripcion: "Consulta las pruebas y los registros de entrega."
+            descripcion: "Consulta las pruebas y los datos de entrega."
         }
     ];
 
-    const faseGuardada = (
+    const faseGuardada = normalizarCodigoFase(
         detalle.dataset.faseActual || "VIABILIDAD"
-    ).trim().toUpperCase();
+    );
 
     let indiceRegistrado = fases.findIndex(
         (fase) => fase.codigo === faseGuardada
@@ -137,9 +135,9 @@ function inicializarFases(detalle) {
         indiceRegistrado = 0;
     }
 
-    const tipoUsuario = (
+    const tipoUsuario = normalizarTexto(
         detalle.dataset.tipoUsuario || ""
-    ).trim().toUpperCase();
+    );
 
     const esCliente = tipoUsuario === "CLIENTE";
 
@@ -147,52 +145,37 @@ function inicializarFases(detalle) {
         "form-detalle-servicio"
     );
 
-    const botonGuardar = document.getElementById(
-        "btn-guardar-detalle"
-    );
-
-    const botonSiguienteFase = document.getElementById(
-        "btn-siguiente-fase"
-    );
-
-    const botonAbrirActualizacion = document.getElementById(
-        "abrir-formulario-actualizacion"
-    );
-
-    const contenedorActualizacion = document.getElementById(
-        "contenedor-formulario-actualizacion"
-    );
-
-    const titulo = document.getElementById("fase-titulo");
-    const descripcion = document.getElementById("fase-descripcion");
-    const etiqueta = document.getElementById("fase-etiqueta");
-    const estado = document.getElementById("fase-estado");
-    const contador = document.getElementById("contador-fase");
-    const textoFaseActual = document.getElementById(
-        "texto-fase-actual"
-    );
-
     let indiceSeleccionado = indiceRegistrado;
 
-
-    /* -----------------------------------------------------
-       APLICAR PERMISOS SEGÚN LA FASE SELECCIONADA
-       ----------------------------------------------------- */
-
     function aplicarPermisosDeEdicion(fase) {
-        const esFaseActual = fase.codigo === faseGuardada;
-        const esViabilidad = fase.codigo === "VIABILIDAD";
+        const faseActual = normalizarCodigoFase(
+            detalle.dataset.faseActual || "VIABILIDAD"
+        );
 
-        // Por ahora, solo Viabilidad tiene formulario editable.
-        const puedeEditarFase =
-            !esCliente &&
+        const codigoFase = normalizarCodigoFase(fase.codigo);
+        const tipo = normalizarTexto(
+            detalle.dataset.tipoUsuario || ""
+        );
+
+        const esPerfilCliente = tipo === "CLIENTE";
+        const esFaseActual = codigoFase === faseActual;
+
+        const fasesEditables = [
+            "VIABILIDAD",
+            "CONSTRUCCION"
+        ];
+
+        const puedeEditar =
+            !esPerfilCliente &&
             esFaseActual &&
-            esViabilidad;
+            fasesEditables.includes(codigoFase);
 
         paneles.forEach((panel) => {
-            if (panel.dataset.phasePanel !== fase.codigo) {
-                return;
-            }
+            const codigoPanel = normalizarCodigoFase(
+                panel.dataset.phasePanel
+            );
+
+            if (codigoPanel !== codigoFase) return;
 
             panel.querySelectorAll(
                 "input, select, textarea"
@@ -204,88 +187,112 @@ function inicializarFases(detalle) {
                     return;
                 }
 
-                // El circuito no se puede modificar.
                 if (campo.name === "circuito") {
                     campo.readOnly = true;
+                    campo.disabled = false;
                     return;
                 }
 
-                campo.disabled = !puedeEditarFase;
+                campo.disabled = !puedeEditar;
+                campo.readOnly = false;
             });
 
             panel.querySelectorAll(
                 "button[data-action], button[type='submit']"
             ).forEach((boton) => {
-                boton.disabled = !puedeEditarFase;
+                boton.disabled = !puedeEditar;
             });
-        });
 
-        // Botón Guardar.
-        if (botonGuardar) {
-            botonGuardar.hidden = !puedeEditarFase;
-            botonGuardar.disabled = !puedeEditarFase;
-        }
-
-        // Botón Siguiente fase.
-        if (botonSiguienteFase) {
-            const puedeAvanzar =
-                !esCliente &&
-                esFaseActual &&
-                esViabilidad;
-
-            botonSiguienteFase.hidden = !puedeAvanzar;
-            botonSiguienteFase.disabled = !puedeAvanzar;
-        }
-
-        // Agregar actualización solo mientras Viabilidad esté activa.
-        if (botonAbrirActualizacion) {
-            botonAbrirActualizacion.hidden = !puedeEditarFase;
-            botonAbrirActualizacion.disabled = !puedeEditarFase;
-        }
-
-        // Cerrar el formulario de actualización cuando no se puede editar.
-        if (contenedorActualizacion && !puedeEditarFase) {
-            contenedorActualizacion.hidden = true;
-        }
-
-        // Mostrar aviso de solo lectura, si existe en el HTML.
-        paneles.forEach((panel) => {
-            if (panel.dataset.phasePanel !== fase.codigo) {
-                return;
-            }
-
-            const mensaje = panel.querySelector(
+            const aviso = panel.querySelector(
                 "[data-phase-readonly-message]"
             );
 
-            if (mensaje) {
-                mensaje.hidden = puedeEditarFase;
+            if (aviso) {
+                aviso.hidden = puedeEditar;
 
-                if (esCliente) {
-                    mensaje.textContent =
+                if (esPerfilCliente) {
+                    aviso.textContent =
                         "Tu perfil tiene permisos de consulta.";
-                } else if (esFaseActual) {
-                    mensaje.textContent =
-                        "Esta fase está disponible para consulta; su formulario de edición aún no está implementado.";
+                } else if (!esFaseActual) {
+                    aviso.textContent =
+                        "Esta fase no es la fase actual del servicio.";
                 } else {
-                    mensaje.textContent =
-                        "Esta fase ya fue cerrada y está disponible únicamente para consulta.";
+                    aviso.textContent =
+                        "No tienes permisos para editar esta fase.";
                 }
             }
         });
+
+        const botonGuardar = document.getElementById(
+            "btn-guardar-detalle"
+        );
+
+        if (botonGuardar) {
+            botonGuardar.hidden = !puedeEditar;
+            botonGuardar.disabled = !puedeEditar;
+        }
+
+        const botonSiguiente = document.getElementById(
+            "btn-siguiente-fase"
+        );
+
+        if (botonSiguiente) {
+            botonSiguiente.hidden = !puedeEditar;
+            botonSiguiente.disabled = !puedeEditar;
+        }
+
+        const botonViabilidad = document.getElementById(
+            "abrir-formulario-actualizacion"
+        );
+
+        if (botonViabilidad) {
+            const permitido =
+                puedeEditar && codigoFase === "VIABILIDAD";
+
+            botonViabilidad.hidden = !permitido;
+            botonViabilidad.disabled = !permitido;
+        }
+
+        const botonConstruccion = document.getElementById(
+            "abrir-formulario-actualizacion-construccion"
+        );
+
+        if (botonConstruccion) {
+            const permitido =
+                puedeEditar && codigoFase === "CONSTRUCCION";
+
+            botonConstruccion.hidden = !permitido;
+            botonConstruccion.disabled = !permitido;
+        }
+
+        const contenedorViabilidad = document.getElementById(
+            "contenedor-formulario-actualizacion"
+        );
+
+        const contenedorConstruccion = document.getElementById(
+            "contenedor-formulario-actualizacion-construccion"
+        );
+
+        if (
+            contenedorViabilidad &&
+            !(puedeEditar && codigoFase === "VIABILIDAD")
+        ) {
+            contenedorViabilidad.hidden = true;
+        }
+
+        if (
+            contenedorConstruccion &&
+            !(puedeEditar && codigoFase === "CONSTRUCCION")
+        ) {
+            contenedorConstruccion.hidden = true;
+        }
     }
-
-
-    /* -----------------------------------------------------
-       MOSTRAR UNA FASE
-       ----------------------------------------------------- */
 
     function mostrarFase(indice) {
         const fase = fases[indice];
 
         if (!fase) return;
 
-        // Bloquear fases futuras.
         if (indice > indiceRegistrado) {
             mostrarMensaje(
                 "Esta fase todavía no está habilitada para el circuito."
@@ -294,7 +301,9 @@ function inicializarFases(detalle) {
         }
 
         const panelDisponible = paneles.some(
-            (panel) => panel.dataset.phasePanel === fase.codigo
+            (panel) =>
+                normalizarCodigoFase(panel.dataset.phasePanel) ===
+                fase.codigo
         );
 
         if (!panelDisponible) {
@@ -306,34 +315,31 @@ function inicializarFases(detalle) {
 
         indiceSeleccionado = indice;
 
-        // Mostrar únicamente el panel elegido.
         paneles.forEach((panel) => {
             const activo =
-                panel.dataset.phasePanel === fase.codigo;
+                normalizarCodigoFase(panel.dataset.phasePanel) ===
+                fase.codigo;
 
             panel.hidden = !activo;
             panel.classList.toggle("active", activo);
         });
 
-        // Actualizar botones del ciclo de vida.
         botones.forEach((boton) => {
-            const indiceBoton = fases.findIndex(
-                (elemento) =>
-                    elemento.codigo === boton.dataset.phase
+            const codigoBoton = normalizarCodigoFase(
+                boton.dataset.phase
             );
 
-            const activo =
-                boton.dataset.phase === fase.codigo;
+            const indiceBoton = fases.findIndex(
+                (item) => item.codigo === codigoBoton
+            );
 
-            const bloqueado =
-                indiceBoton > indiceRegistrado;
+            const activo = codigoBoton === fase.codigo;
+            const bloqueado = indiceBoton > indiceRegistrado;
 
             boton.classList.toggle("active", activo);
-
             boton.classList.toggle(
                 "completed",
-                indiceBoton >= 0 &&
-                indiceBoton < indiceRegistrado
+                indiceBoton >= 0 && indiceBoton < indiceRegistrado
             );
 
             boton.disabled = bloqueado;
@@ -345,13 +351,17 @@ function inicializarFases(detalle) {
             }
         });
 
-        if (titulo) {
-            titulo.textContent = fase.nombre;
-        }
+        const titulo = document.getElementById("fase-titulo");
+        const descripcion = document.getElementById("fase-descripcion");
+        const etiqueta = document.getElementById("fase-etiqueta");
+        const estado = document.getElementById("fase-estado");
+        const contador = document.getElementById("contador-fase");
+        const textoFaseActual = document.getElementById(
+            "texto-fase-actual"
+        );
 
-        if (descripcion) {
-            descripcion.textContent = fase.descripcion;
-        }
+        if (titulo) titulo.textContent = fase.nombre;
+        if (descripcion) descripcion.textContent = fase.descripcion;
 
         if (etiqueta) {
             etiqueta.textContent =
@@ -371,27 +381,16 @@ function inicializarFases(detalle) {
         }
 
         if (textoFaseActual) {
-            textoFaseActual.textContent =
-                `Consulta: ${fase.nombre}`;
+            textoFaseActual.textContent = `Consulta: ${fase.nombre}`;
         }
 
         aplicarPermisosDeEdicion(fase);
         actualizarBotonesNavegacion();
     }
 
-
-    /* -----------------------------------------------------
-       BOTONES ANTERIOR Y SIGUIENTE
-       ----------------------------------------------------- */
-
     function actualizarBotonesNavegacion() {
-        const anterior = document.getElementById(
-            "btn-fase-anterior"
-        );
-
-        const siguiente = document.getElementById(
-            "btn-fase-siguiente"
-        );
+        const anterior = document.getElementById("btn-fase-anterior");
+        const siguiente = document.getElementById("btn-fase-siguiente");
 
         if (anterior) {
             anterior.disabled = indiceSeleccionado <= 0;
@@ -406,60 +405,52 @@ function inicializarFases(detalle) {
 
     botones.forEach((boton) => {
         boton.addEventListener("click", () => {
-            const indice = fases.findIndex(
-                (fase) => fase.codigo === boton.dataset.phase
+            const codigoBoton = normalizarCodigoFase(
+                boton.dataset.phase
             );
 
-            if (indice >= 0) {
-                mostrarFase(indice);
-            }
+            const indice = fases.findIndex(
+                (fase) => fase.codigo === codigoBoton
+            );
+
+            if (indice >= 0) mostrarFase(indice);
         });
     });
 
-    document.getElementById(
-        "btn-fase-anterior"
-    )?.addEventListener("click", () => {
-        mostrarFase(indiceSeleccionado - 1);
-    });
+    document.getElementById("btn-fase-anterior")
+        ?.addEventListener("click", () => {
+            mostrarFase(indiceSeleccionado - 1);
+        });
 
-    document.getElementById(
-        "btn-fase-siguiente"
-    )?.addEventListener("click", () => {
-        if (indiceSeleccionado < indiceRegistrado) {
-            mostrarFase(indiceSeleccionado + 1);
-        } else {
-            mostrarMensaje(
-                "Guarda y completa la fase actual para solicitar el avance."
-            );
-        }
-    });
-
-
-    /* -----------------------------------------------------
-       PROTEGER EL ENVÍO DEL FORMULARIO
-       ----------------------------------------------------- */
+    document.getElementById("btn-fase-siguiente")
+        ?.addEventListener("click", () => {
+            if (indiceSeleccionado < indiceRegistrado) {
+                mostrarFase(indiceSeleccionado + 1);
+            } else {
+                mostrarMensaje(
+                    "Guarda y completa la fase actual para solicitar el avance."
+                );
+            }
+        });
 
     formulario?.addEventListener("submit", (event) => {
         const faseSeleccionada = fases[indiceSeleccionado];
 
         const puedeGuardar =
             !esCliente &&
-            faseSeleccionada?.codigo === "VIABILIDAD" &&
-            faseGuardada === "VIABILIDAD";
+            faseSeleccionada?.codigo === faseGuardada &&
+            ["VIABILIDAD", "CONSTRUCCION"].includes(
+                faseSeleccionada.codigo
+            );
 
         if (!puedeGuardar) {
             event.preventDefault();
-
-            mostrarMensaje(
-                "Esta fase está bloqueada para edición."
-            );
+            mostrarMensaje("Esta fase está bloqueada para edición.");
         }
     }, true);
 
-    // Abrir inicialmente la fase registrada en Django.
     mostrarFase(indiceRegistrado);
 }
-
 
 /* =========================================================
    FORMULARIO PRINCIPAL
@@ -470,17 +461,10 @@ function inicializarFormulario() {
         "form-detalle-servicio"
     );
 
-    const campoAccion = document.getElementById(
-        "accion-formulario"
-    );
+    const campoAccion = document.getElementById("accion-formulario");
 
-    const botonGuardar = document.getElementById(
-        "btn-guardar-detalle"
-    );
-
-    const botonSiguiente = document.getElementById(
-        "btn-siguiente-fase"
-    );
+    const botonGuardar = document.getElementById("btn-guardar-detalle");
+    const botonSiguiente = document.getElementById("btn-siguiente-fase");
 
     if (!formulario || !campoAccion) return;
 
@@ -498,80 +482,124 @@ function inicializarFormulario() {
             return;
         }
 
-        if (
-            !["guardar", "siguiente"].includes(campoAccion.value)
-        ) {
+        if (!["guardar", "siguiente"].includes(campoAccion.value)) {
             campoAccion.value = "guardar";
         }
     });
 }
 
-
 /* =========================================================
-   HISTORIAL DE VIABILIDAD
+   HISTORIAL DE VIABILIDAD Y CONSTRUCCIÓN
    ========================================================= */
 
-function inicializarHistorial(detalle) {
-    const botonAbrir = document.getElementById(
-        "abrir-formulario-actualizacion"
-    );
+function inicializarHistorial(detalle, fase) {
+    const esConstruccion = fase === "CONSTRUCCION";
 
-    const botonRecargar = document.getElementById(
-        "recargar-historial"
-    );
+    const buscar = (...ids) => {
+        for (const id of ids) {
+            const elemento = document.getElementById(id);
+            if (elemento) return elemento;
+        }
 
-    const contenedorFormulario = document.getElementById(
-        "contenedor-formulario-actualizacion"
-    );
+        return null;
+    };
 
-    const formulario = document.getElementById(
-        "form-actualizacion-viabilidad"
-    );
+    const botonAbrir = esConstruccion
+        ? buscar(
+            "abrir-formulario-actualizacion-construccion",
+            "abrir-formulario-construccion"
+        )
+        : buscar("abrir-formulario-actualizacion");
 
-    const botonCancelar = document.getElementById(
-        "cancelar-actualizacion"
-    );
+    const contenedorFormulario = esConstruccion
+        ? buscar(
+            "contenedor-formulario-actualizacion-construccion",
+            "contenedor-formulario-construccion"
+        )
+        : buscar("contenedor-formulario-actualizacion");
 
-    const botonGuardar = document.getElementById(
-        "guardar-actualizacion"
-    );
+    const formulario = esConstruccion
+        ? buscar(
+            "form-actualizacion-construccion",
+            "form-actualizacion-construccion-uk"
+        )
+        : buscar("form-actualizacion-viabilidad");
 
-    const estado = document.getElementById("estado-historial");
-    const lista = document.getElementById("lista-historial");
-    const mensaje = document.getElementById("mensaje-actualizacion");
+    const botonCancelar = esConstruccion
+        ? buscar(
+            "cancelar-actualizacion-construccion",
+            "cancelar-construccion"
+        )
+        : buscar("cancelar-actualizacion");
 
-    const urlHistorial = detalle.dataset.historialViabilidadUrl;
-    const urlGuardar = detalle.dataset.guardarActualizacionUrl;
+    const botonGuardar = esConstruccion
+        ? buscar(
+            "guardar-actualizacion-construccion",
+            "guardar-construccion"
+        )
+        : buscar("guardar-actualizacion");
 
-    if (!estado || !lista || !urlHistorial) return;
+    const estado = esConstruccion
+        ? buscar(
+            "estado-historial-construccion",
+            "estado-historial-construccion-uk"
+        )
+        : buscar("estado-historial");
 
-    const faseActual = (
+    const lista = esConstruccion
+        ? buscar(
+            "lista-historial-construccion",
+            "historial-construccion-lista"
+        )
+        : buscar("lista-historial");
+
+    const mensaje = esConstruccion
+        ? buscar(
+            "mensaje-actualizacion-construccion",
+            "mensaje-construccion"
+        )
+        : buscar("mensaje-actualizacion");
+
+    const urlHistorial = esConstruccion
+        ? detalle.dataset.historialConstruccionUrl
+        : detalle.dataset.historialViabilidadUrl;
+
+    const urlGuardar = esConstruccion
+        ? detalle.dataset.guardarActualizacionConstruccionUrl
+        : detalle.dataset.guardarActualizacionUrl;
+
+    if (!estado || !lista) return;
+
+    if (!urlHistorial) {
+        estado.hidden = false;
+        estado.textContent =
+            "La URL del historial no está configurada en el HTML.";
+        return;
+    }
+
+    const faseActual = normalizarCodigoFase(
         detalle.dataset.faseActual || "VIABILIDAD"
-    ).trim().toUpperCase();
+    );
 
-    const tipoUsuario = (
+    const tipoUsuario = normalizarTexto(
         detalle.dataset.tipoUsuario || ""
-    ).trim().toUpperCase();
+    );
 
-    const puedeAgregarActualizaciones =
-        faseActual === "VIABILIDAD" &&
-        tipoUsuario !== "CLIENTE";
+    const puedeEditar =
+        tipoUsuario !== "CLIENTE" &&
+        faseActual === fase;
 
     if (botonAbrir) {
-        botonAbrir.hidden = !puedeAgregarActualizaciones;
-        botonAbrir.disabled = !puedeAgregarActualizaciones;
+        botonAbrir.hidden = !puedeEditar;
+        botonAbrir.disabled = !puedeEditar;
     }
 
     botonAbrir?.addEventListener("click", () => {
-        if (!puedeAgregarActualizaciones || !contenedorFormulario) {
-            return;
-        }
+        if (!puedeEditar || !contenedorFormulario) return;
 
         contenedorFormulario.hidden = false;
 
-        if (mensaje) {
-            mensaje.textContent = "";
-        }
+        if (mensaje) mensaje.textContent = "";
 
         formulario?.querySelector(
             '[name="tipo_actualizacion"]'
@@ -585,15 +613,8 @@ function inicializarHistorial(detalle) {
             contenedorFormulario.hidden = true;
         }
 
-        if (mensaje) {
-            mensaje.textContent = "";
-        }
+        if (mensaje) mensaje.textContent = "";
     });
-
-
-    /* -----------------------------------------------------
-       CONSULTAR HISTORIAL
-       ----------------------------------------------------- */
 
     async function cargarHistorial() {
         estado.hidden = false;
@@ -623,7 +644,7 @@ function inicializarHistorial(detalle) {
 
             if (!Array.isArray(actualizaciones)) {
                 throw new Error(
-                    "El servidor devolvió un formato de historial no válido."
+                    "El formato del historial no es válido."
                 );
             }
 
@@ -640,8 +661,10 @@ function inicializarHistorial(detalle) {
                 tarjeta.className = "historial-item";
 
                 const titulo = document.createElement("h4");
-                titulo.textContent =
-                    item.tipo || "Actualización de viabilidad";
+                titulo.textContent = item.tipo ||
+                    `Actualización de ${
+                        esConstruccion ? "construcción" : "viabilidad"
+                    }`;
 
                 tarjeta.appendChild(titulo);
 
@@ -666,14 +689,12 @@ function inicializarHistorial(detalle) {
 
                 tarjeta.appendChild(meta);
 
-                const campos = [
+                [
                     ["Descripción", item.descripcion],
                     ["Próxima acción", item.proxima_accion],
                     ["Responsable", item.responsable],
                     ["Visibilidad", item.visibilidad]
-                ];
-
-                campos.forEach(([nombre, valor]) => {
+                ].forEach(([nombre, valor]) => {
                     if (!valor) return;
 
                     const parrafo = document.createElement("p");
@@ -692,10 +713,7 @@ function inicializarHistorial(detalle) {
                 lista.appendChild(tarjeta);
             });
         } catch (error) {
-            console.error(
-                "Error al cargar el historial:",
-                error
-            );
+            console.error(`Error al cargar ${fase}:`, error);
 
             estado.hidden = false;
             estado.textContent =
@@ -704,20 +722,13 @@ function inicializarHistorial(detalle) {
         }
     }
 
-    botonRecargar?.addEventListener("click", cargarHistorial);
-
-
-    /* -----------------------------------------------------
-       GUARDAR ACTUALIZACIÓN
-       ----------------------------------------------------- */
-
     formulario?.addEventListener("submit", async (event) => {
         event.preventDefault();
 
-        if (!puedeAgregarActualizaciones) {
+        if (!puedeEditar) {
             if (mensaje) {
                 mensaje.textContent =
-                    "Viabilidad está cerrada o tu perfil es de consulta.";
+                    "La fase está cerrada o tu perfil es de consulta.";
             }
             return;
         }
@@ -744,34 +755,20 @@ function inicializarHistorial(detalle) {
             return;
         }
 
-        const datosFormulario = new FormData(formulario);
+        const formData = new FormData(formulario);
 
         const datos = {
-            tipo_actualizacion:
-                datosFormulario.get("tipo_actualizacion"),
-
-            estado_actividad:
-                datosFormulario.get("estado_actividad"),
-
-            descripcion: (
-                datosFormulario.get("descripcion") || ""
-            ).trim(),
-
-            proxima_accion: (
-                datosFormulario.get("proxima_accion") || ""
-            ).trim(),
-
-            responsable_accion: (
-                datosFormulario.get("responsable_accion") || ""
-            ).trim(),
-
-            visibilidad:
-                datosFormulario.get("visibilidad")
+            tipo_actualizacion: formData.get("tipo_actualizacion"),
+            estado_actividad: formData.get("estado_actividad"),
+            descripcion: (formData.get("descripcion") || "").trim(),
+            proxima_accion:
+                (formData.get("proxima_accion") || "").trim(),
+            responsable_accion:
+                (formData.get("responsable_accion") || "").trim(),
+            visibilidad: formData.get("visibilidad")
         };
 
-        if (botonGuardar) {
-            botonGuardar.disabled = true;
-        }
+        if (botonGuardar) botonGuardar.disabled = true;
 
         if (mensaje) {
             mensaje.textContent = "Guardando actualización…";
@@ -806,9 +803,7 @@ function inicializarHistorial(detalle) {
                 contenedorFormulario.hidden = true;
             }
 
-            if (mensaje) {
-                mensaje.textContent = "";
-            }
+            if (mensaje) mensaje.textContent = "";
 
             mostrarMensaje(
                 resultado.mensaje ||
@@ -817,10 +812,7 @@ function inicializarHistorial(detalle) {
 
             await cargarHistorial();
         } catch (error) {
-            console.error(
-                "Error al guardar la actualización:",
-                error
-            );
+            console.error(`Error al guardar ${fase}:`, error);
 
             if (mensaje) {
                 mensaje.textContent =
@@ -829,20 +821,54 @@ function inicializarHistorial(detalle) {
             }
         } finally {
             if (botonGuardar) {
-                botonGuardar.disabled = false;
+                botonGuardar.disabled = !puedeEditar;
             }
         }
     });
 
-    cargarHistorial();
+    buscar(
+        esConstruccion
+            ? "recargar-historial-construccion"
+            : "recargar-historial"
+    )?.addEventListener("click", cargarHistorial);
 
-    detalle.querySelectorAll(
-        '[data-phase="VIABILIDAD"]'
-    ).forEach((boton) => {
-        boton.addEventListener("click", cargarHistorial);
+    detalle.querySelectorAll("[data-phase]").forEach((boton) => {
+        if (normalizarCodigoFase(boton.dataset.phase) === fase) {
+            boton.addEventListener("click", cargarHistorial);
+        }
     });
+
+    cargarHistorial();
 }
 
+/* =========================================================
+   NORMALIZACIÓN DE DATOS DEL HTML
+   ========================================================= */
+
+function normalizarTexto(valor) {
+    return String(valor || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .trim()
+        .toUpperCase();
+}
+
+function normalizarCodigoFase(valor) {
+    const codigo = normalizarTexto(valor)
+        .replace(/[_-]+/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+
+    const equivalencias = {
+        "CONSTRUCCION UK": "CONSTRUCCION",
+        "CONSTRUCCION U K": "CONSTRUCCION",
+        "INSTALACION UK": "CONSTRUCCION",
+        "INSTALACION ULTIMO KILOMETRO": "CONSTRUCCION",
+        "FINALIZADO": "FINALIZADO"
+    };
+
+    return equivalencias[codigo] || codigo.replace(/ /g, "");
+}
 
 /* =========================================================
    MENSAJES TEMPORALES

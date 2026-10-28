@@ -10,6 +10,8 @@ from servicios.views import (
     agregar_servicio_view,
     guardar_actualizacion_viabilidad,
     listar_actualizaciones_viabilidad,
+    guardar_actualizacion_construccion,
+    listar_actualizaciones_construccion,
     detalle_servicio_view,
 )
 
@@ -22,7 +24,7 @@ def login_view(request):
         usuario = authenticate(
             request,
             username=username,
-            password=password
+            password=password,
         )
 
         if usuario is not None and usuario.is_active:
@@ -30,9 +32,11 @@ def login_view(request):
             login(request, usuario)
             return redirect("dashboard")
 
-        return render(request, "index.html", {
-            "error": "Acceso denegado"
-        })
+        return render(
+            request,
+            "index.html",
+            {"error": "Acceso denegado"},
+        )
 
     return render(request, "index.html")
 
@@ -63,11 +67,13 @@ urlpatterns = [
         confirmar_confidencialidad,
         name="confirmar_confidencialidad",
     ),
+
     path(
         "seguimiento/",
         seguimiento_view,
         name="seguimiento",
     ),
+
     path(
         "agregar-servicio/",
         agregar_servicio_view,
@@ -80,14 +86,29 @@ urlpatterns = [
         name="detalle_servicio",
     ),
 
+    # VIABILIDAD
     path(
         "servicios/<str:circuito>/viabilidad/actualizaciones/",
         guardar_actualizacion_viabilidad,
         name="guardar_actualizacion_viabilidad",
     ),
+
     path(
         "servicios/<str:circuito>/viabilidad/historial/",
         listar_actualizaciones_viabilidad,
         name="listar_actualizaciones_viabilidad",
+    ),
+
+    # CONSTRUCCIÓN
+    path(
+        "servicios/<str:circuito>/construccion/actualizaciones/",
+        guardar_actualizacion_construccion,
+        name="guardar_actualizacion_construccion",
+    ),
+
+    path(
+        "servicios/<str:circuito>/construccion/historial/",
+        listar_actualizaciones_construccion,
+        name="listar_actualizaciones_construccion",
     ),
 ]
