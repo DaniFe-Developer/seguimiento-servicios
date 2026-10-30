@@ -2,6 +2,7 @@
 {% load static %}
 <!DOCTYPE html>
 <html lang="es">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -81,9 +82,11 @@
                     aria-expanded="false"
                     aria-controls="profile-dropdown"
                 >
-                    <svg viewBox="0 0 24 24"
-                         aria-hidden="true"
-                         focusable="false">
+                    <svg
+                        viewBox="0 0 24 24"
+                        aria-hidden="true"
+                        focusable="false"
+                    >
                         <circle cx="12" cy="8" r="4"></circle>
                         <path d="M4 21a8 8 0 0 1 16 0z"></path>
                     </svg>
@@ -117,11 +120,31 @@
             <!-- FORMULARIO DE REGISTRO -->
             <section class="table-card" aria-label="Registro de servicio">
 
-                <form id="form-agregar-servicio" method="post">
+                <form
+                    id="form-agregar-servicio"
+                    method="post"
+                    action="{% url 'agregar_servicio' %}"
+                >
                     {% csrf_token %}
+
+                    <!-- MENSAJES DE DJANGO -->
+                    {% if messages %}
+                        <div
+                            class="messages-container"
+                            role="alert"
+                            aria-live="polite"
+                        >
+                            {% for message in messages %}
+                                <div class="message message-{{ message.tags }}">
+                                    {{ message }}
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
 
                     <div class="form-content">
 
+                        <!-- ENCABEZADO DEL FORMULARIO -->
                         <div class="section-heading">
                             <h2>Información del servicio</h2>
                             <p>
@@ -132,8 +155,11 @@
 
                         <div class="viability-grid">
 
+                            <!-- NIT -->
                             <div class="form-field">
-                                <label for="nit">NIT <span>*</span></label>
+                                <label for="nit">
+                                    NIT <span>*</span>
+                                </label>
                                 <input
                                     type="text"
                                     id="nit"
@@ -141,12 +167,16 @@
                                     maxlength="30"
                                     placeholder="Ingrese el NIT"
                                     autocomplete="off"
+                                    value="{{ request.POST.nit|default:'' }}"
                                     required
                                 >
                             </div>
 
+                            <!-- CLIENTE -->
                             <div class="form-field">
-                                <label for="cliente">Cliente <span>*</span></label>
+                                <label for="cliente">
+                                    Cliente <span>*</span>
+                                </label>
                                 <input
                                     type="text"
                                     id="cliente"
@@ -154,46 +184,60 @@
                                     maxlength="200"
                                     placeholder="Nombre del cliente"
                                     autocomplete="organization"
+                                    value="{{ request.POST.cliente|default:'' }}"
                                     required
                                 >
                             </div>
 
+                            <!-- SERVICIO -->
                             <div class="form-field">
-                                <label for="servicio">Servicio <span>*</span></label>
+                                <label for="servicio">
+                                    Servicio <span>*</span>
+                                </label>
                                 <input
                                     type="text"
                                     id="servicio"
                                     name="servicio"
                                     maxlength="150"
                                     placeholder="Tipo de servicio"
+                                    value="{{ request.POST.servicio|default:'' }}"
                                     required
                                 >
                             </div>
 
+                            <!-- CIRCUITO -->
                             <div class="form-field">
-                                <label for="circuito">Circuito <span>*</span></label>
+                                <label for="circuito">
+                                    Circuito <span>*</span>
+                                </label>
                                 <input
                                     type="text"
                                     id="circuito"
                                     name="circuito"
                                     maxlength="100"
                                     placeholder="Código único del circuito"
+                                    value="{{ request.POST.circuito|default:'' }}"
                                     required
                                 >
                             </div>
 
+                            <!-- SEDE -->
                             <div class="form-field">
-                                <label for="sede">Sede <span>*</span></label>
+                                <label for="sede">
+                                    Sede <span>*</span>
+                                </label>
                                 <input
                                     type="text"
                                     id="sede"
                                     name="sede"
                                     maxlength="200"
                                     placeholder="Nombre de la sede"
+                                    value="{{ request.POST.sede|default:'' }}"
                                     required
                                 >
                             </div>
 
+                            <!-- DEPARTAMENTO -->
                             <div class="form-field">
                                 <label for="departamento">
                                     Departamento <span>*</span>
@@ -204,22 +248,28 @@
                                     name="departamento"
                                     maxlength="100"
                                     placeholder="Departamento"
+                                    value="{{ request.POST.departamento|default:'' }}"
                                     required
                                 >
                             </div>
 
+                            <!-- CIUDAD -->
                             <div class="form-field">
-                                <label for="ciudad">Ciudad <span>*</span></label>
+                                <label for="ciudad">
+                                    Ciudad <span>*</span>
+                                </label>
                                 <input
                                     type="text"
                                     id="ciudad"
                                     name="ciudad"
                                     maxlength="100"
                                     placeholder="Ciudad"
+                                    value="{{ request.POST.ciudad|default:'' }}"
                                     required
                                 >
                             </div>
 
+                            <!-- DIRECCIÓN -->
                             <div class="form-field">
                                 <label for="direccion">
                                     Dirección <span>*</span>
@@ -230,10 +280,12 @@
                                     name="direccion"
                                     maxlength="250"
                                     placeholder="Dirección de instalación"
+                                    value="{{ request.POST.direccion|default:'' }}"
                                     required
                                 >
                             </div>
 
+                            <!-- ANCHO DE BANDA -->
                             <div class="form-field">
                                 <label for="ancho_banda">
                                     Ancho de banda <span>*</span>
@@ -244,10 +296,12 @@
                                     name="ancho_banda"
                                     maxlength="50"
                                     placeholder="Ej. 100 Mbps"
+                                    value="{{ request.POST.ancho_banda|default:'' }}"
                                     required
                                 >
                             </div>
 
+                            <!-- TECNOLOGÍA -->
                             <div class="form-field">
                                 <label for="tecnologia">
                                     Tecnología <span>*</span>
@@ -258,10 +312,12 @@
                                     name="tecnologia"
                                     maxlength="100"
                                     placeholder="Ej. Fibra óptica"
+                                    value="{{ request.POST.tecnologia|default:'' }}"
                                     required
                                 >
                             </div>
 
+                            <!-- PROVEEDOR -->
                             <div class="form-field">
                                 <label for="proveedor">
                                     Proveedor <span>*</span>
@@ -272,29 +328,23 @@
                                     name="proveedor"
                                     maxlength="150"
                                     placeholder="Nombre del proveedor"
+                                    value="{{ request.POST.proveedor|default:'' }}"
                                     required
                                 >
                             </div>
 
+                            <!-- CONTRATISTA -->
                             <div class="form-field">
-                                <label for="contratista">Contratista</label>
+                                <label for="contratista">
+                                    Contratista
+                                </label>
                                 <input
                                     type="text"
                                     id="contratista"
                                     name="contratista"
                                     maxlength="150"
                                     placeholder="Nombre del contratista"
-                                >
-                            </div>
-
-                            <div class="form-field">
-                                <label for="fecha_viabilidad">
-                                    Fecha de viabilidad
-                                </label>
-                                <input
-                                    type="date"
-                                    id="fecha_viabilidad"
-                                    name="fecha_viabilidad"
+                                    value="{{ request.POST.contratista|default:'' }}"
                                 >
                             </div>
 
@@ -303,12 +353,17 @@
                         <!-- BOTONES -->
                         <div class="form-actions">
 
-                            <a href="{% url 'seguimiento' %}"
-                               class="button-cancel">
+                            <a
+                                href="{% url 'seguimiento' %}"
+                                class="button-cancel"
+                            >
                                 Regresar
                             </a>
 
-                            <button type="submit" class="button-save">
+                            <button
+                                type="submit"
+                                class="button-save"
+                            >
                                 Guardar servicio
                             </button>
 

@@ -1,3 +1,4 @@
+
 {% load static %}
 <!DOCTYPE html>
 <html lang="es">
@@ -6,8 +7,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Detalle del servicio | COLTIG</title>
 
-    <link rel="stylesheet" href="{% static 'css/seguimiento.css' %}?v=10">
-    <script src="{% static 'js/detalle.js' %}" defer></script>
+    <link rel="stylesheet" href="{% static 'css/seguimiento.css' %}?v=11">
+    <script src="{% static 'js/detalle.js' %}?v=11" defer></script>
 </head>
 <body>
 <div class="app-layout">
@@ -115,6 +116,7 @@
                 class="table-card detalle-card"
                 data-circuito="{{ servicio.circuito|escape }}"
                 data-fase-actual="{{ servicio.fase_actual|escape }}"
+                data-estado-servicio="{{ servicio.estado_servicio|escape }}"
                 data-tipo-usuario="{{ request.user.tipo_usuario|default:''|escape }}"
                 data-guardar-actualizacion-url="{% url 'guardar_actualizacion_viabilidad' servicio.circuito %}"
                 data-historial-viabilidad-url="{% url 'listar_actualizaciones_viabilidad' servicio.circuito %}"
@@ -126,36 +128,31 @@
                      id="fases-track"
                      aria-label="Fases del ciclo de vida">
 
-                    <button type="button"
-                            class="lifecycle-step fase-item"
+                    <button type="button" class="lifecycle-step fase-item"
                             data-phase="VIABILIDAD">
                         <span class="step-number">1</span>
                         <span>Viabilidad</span>
                     </button>
 
-                    <button type="button"
-                            class="lifecycle-step fase-item"
+                    <button type="button" class="lifecycle-step fase-item"
                             data-phase="CONSTRUCCION">
                         <span class="step-number">2</span>
                         <span>Construcción UK</span>
                     </button>
 
-                    <button type="button"
-                            class="lifecycle-step fase-item"
+                    <button type="button" class="lifecycle-step fase-item"
                             data-phase="EQUIPOS">
                         <span class="step-number">3</span>
                         <span>Equipos</span>
                     </button>
 
-                    <button type="button"
-                            class="lifecycle-step fase-item"
+                    <button type="button" class="lifecycle-step fase-item"
                             data-phase="MIGRACION">
                         <span class="step-number">4</span>
                         <span>Migración</span>
                     </button>
 
-                    <button type="button"
-                            class="lifecycle-step fase-item"
+                    <button type="button" class="lifecycle-step fase-item"
                             data-phase="ENTREGA">
                         <span class="step-number">5</span>
                         <span>Entrega</span>
@@ -178,9 +175,7 @@
 
                     <div class="resumen-dato">
                         <span class="campo-label">SEDE</span>
-                        <strong>
-                            {{ servicio.viabilidad.sede|default:"—" }}
-                        </strong>
+                        <strong>{{ servicio.viabilidad.sede|default:"—" }}</strong>
                     </div>
 
                     <div class="resumen-dato">
@@ -216,14 +211,10 @@
                     </div>
                 </section>
 
-                <!--
-                    FORMULARIO PRINCIPAL.
-                    El POST se procesa en detalle_servicio_view.
-                -->
-                <form
-                    id="form-detalle-servicio"
-                    method="post"
-                    action="{% url 'detalle_servicio' servicio.circuito %}">
+                <!-- FORMULARIO PRINCIPAL -->
+                <form id="form-detalle-servicio"
+                      method="post"
+                      action="{% url 'detalle_servicio' servicio.circuito %}">
 
                     {% csrf_token %}
 
@@ -233,10 +224,10 @@
                            value="guardar">
 
                     <!-- FASE 1: VIABILIDAD -->
-                    <section
-                        class="form-content fase-contenido"
-                        data-phase-panel="VIABILIDAD"
-                        id="panel-viabilidad">
+                    <section class="form-content fase-contenido"
+                             data-phase-panel="VIABILIDAD"
+                             id="panel-viabilidad"
+                             {% if servicio.fase_actual != "VIABILIDAD" %}hidden{% endif %}>
 
                         <div class="section-heading">
                             <h2>Información de viabilidad</h2>
@@ -247,172 +238,106 @@
                         </div>
 
                         <div class="viability-grid detalle-viability-grid">
-
                             <div class="form-field">
-                                <label for="detalle-nit">
-                                    NIT <span>*</span>
-                                </label>
-                                <input
-                                    id="detalle-nit"
-                                    name="nit"
-                                    type="text"
-                                    maxlength="30"
-                                    value="{{ servicio.viabilidad.nit|default:'' }}"
-                                    required>
+                                <label for="detalle-nit">NIT <span>*</span></label>
+                                <input id="detalle-nit" name="nit" type="text"
+                                       maxlength="30"
+                                       value="{{ servicio.viabilidad.nit|default:'' }}"
+                                       required>
                             </div>
 
                             <div class="form-field">
-                                <label for="detalle-cliente">
-                                    Cliente <span>*</span>
-                                </label>
-                                <input
-                                    id="detalle-cliente"
-                                    name="cliente"
-                                    type="text"
-                                    maxlength="200"
-                                    value="{{ servicio.viabilidad.cliente|default:'' }}"
-                                    required>
+                                <label for="detalle-cliente">Cliente <span>*</span></label>
+                                <input id="detalle-cliente" name="cliente" type="text"
+                                       maxlength="200"
+                                       value="{{ servicio.viabilidad.cliente|default:'' }}"
+                                       required>
                             </div>
 
                             <div class="form-field">
-                                <label for="detalle-nombre-servicio">
-                                    Servicio <span>*</span>
-                                </label>
-                                <input
-                                    id="detalle-nombre-servicio"
-                                    name="servicio"
-                                    type="text"
-                                    maxlength="150"
-                                    value="{{ servicio.viabilidad.servicio|default:'' }}"
-                                    required>
+                                <label for="detalle-nombre-servicio">Servicio <span>*</span></label>
+                                <input id="detalle-nombre-servicio" name="servicio"
+                                       type="text" maxlength="150"
+                                       value="{{ servicio.viabilidad.servicio|default:'' }}"
+                                       required>
                             </div>
 
                             <div class="form-field">
-                                <label for="detalle-circuito">
-                                    Circuito <span>*</span>
-                                </label>
-                                <input
-                                    id="detalle-circuito"
-                                    name="circuito"
-                                    type="text"
-                                    value="{{ servicio.circuito }}"
-                                    readonly>
+                                <label for="detalle-circuito">Circuito <span>*</span></label>
+                                <input id="detalle-circuito" name="circuito"
+                                       type="text" value="{{ servicio.circuito }}"
+                                       readonly>
                             </div>
 
                             <div class="form-field">
-                                <label for="detalle-sede">
-                                    Sede <span>*</span>
-                                </label>
-                                <input
-                                    id="detalle-sede"
-                                    name="sede"
-                                    type="text"
-                                    maxlength="200"
-                                    value="{{ servicio.viabilidad.sede|default:'' }}"
-                                    required>
+                                <label for="detalle-sede">Sede <span>*</span></label>
+                                <input id="detalle-sede" name="sede" type="text"
+                                       maxlength="200"
+                                       value="{{ servicio.viabilidad.sede|default:'' }}"
+                                       required>
                             </div>
 
                             <div class="form-field">
-                                <label for="detalle-departamento">
-                                    Departamento <span>*</span>
-                                </label>
-                                <input
-                                    id="detalle-departamento"
-                                    name="departamento"
-                                    type="text"
-                                    maxlength="100"
-                                    value="{{ servicio.viabilidad.departamento|default:'' }}"
-                                    required>
+                                <label for="detalle-departamento">Departamento <span>*</span></label>
+                                <input id="detalle-departamento" name="departamento"
+                                       type="text" maxlength="100"
+                                       value="{{ servicio.viabilidad.departamento|default:'' }}"
+                                       required>
                             </div>
 
                             <div class="form-field">
-                                <label for="detalle-ciudad">
-                                    Ciudad <span>*</span>
-                                </label>
-                                <input
-                                    id="detalle-ciudad"
-                                    name="ciudad"
-                                    type="text"
-                                    maxlength="100"
-                                    value="{{ servicio.viabilidad.ciudad|default:'' }}"
-                                    required>
+                                <label for="detalle-ciudad">Ciudad <span>*</span></label>
+                                <input id="detalle-ciudad" name="ciudad" type="text"
+                                       maxlength="100"
+                                       value="{{ servicio.viabilidad.ciudad|default:'' }}"
+                                       required>
                             </div>
 
                             <div class="form-field">
-                                <label for="detalle-direccion">
-                                    Dirección <span>*</span>
-                                </label>
-                                <input
-                                    id="detalle-direccion"
-                                    name="direccion"
-                                    type="text"
-                                    maxlength="250"
-                                    value="{{ servicio.viabilidad.direccion|default:'' }}"
-                                    required>
+                                <label for="detalle-direccion">Dirección <span>*</span></label>
+                                <input id="detalle-direccion" name="direccion"
+                                       type="text" maxlength="250"
+                                       value="{{ servicio.viabilidad.direccion|default:'' }}"
+                                       required>
                             </div>
 
                             <div class="form-field">
-                                <label for="detalle-ancho-banda">
-                                    Ancho de banda <span>*</span>
-                                </label>
-                                <input
-                                    id="detalle-ancho-banda"
-                                    name="ancho_banda"
-                                    type="text"
-                                    maxlength="50"
-                                    value="{{ servicio.viabilidad.ancho_banda|default:'' }}"
-                                    required>
+                                <label for="detalle-ancho-banda">Ancho de banda <span>*</span></label>
+                                <input id="detalle-ancho-banda" name="ancho_banda"
+                                       type="text" maxlength="50"
+                                       value="{{ servicio.viabilidad.ancho_banda|default:'' }}"
+                                       required>
                             </div>
 
                             <div class="form-field">
-                                <label for="detalle-tecnologia">
-                                    Tecnología <span>*</span>
-                                </label>
-                                <input
-                                    id="detalle-tecnologia"
-                                    name="tecnologia"
-                                    type="text"
-                                    maxlength="100"
-                                    value="{{ servicio.viabilidad.tecnologia|default:'' }}"
-                                    required>
+                                <label for="detalle-tecnologia">Tecnología <span>*</span></label>
+                                <input id="detalle-tecnologia" name="tecnologia"
+                                       type="text" maxlength="100"
+                                       value="{{ servicio.viabilidad.tecnologia|default:'' }}"
+                                       required>
                             </div>
 
                             <div class="form-field">
-                                <label for="detalle-proveedor">
-                                    Proveedor <span>*</span>
-                                </label>
-                                <input
-                                    id="detalle-proveedor"
-                                    name="proveedor"
-                                    type="text"
-                                    maxlength="150"
-                                    value="{{ servicio.viabilidad.proveedor|default:'' }}"
-                                    required>
+                                <label for="detalle-proveedor">Proveedor <span>*</span></label>
+                                <input id="detalle-proveedor" name="proveedor"
+                                       type="text" maxlength="150"
+                                       value="{{ servicio.viabilidad.proveedor|default:'' }}"
+                                       required>
                             </div>
 
                             <div class="form-field">
-                                <label for="detalle-contratista">
-                                    Contratista
-                                </label>
-                                <input
-                                    id="detalle-contratista"
-                                    name="contratista"
-                                    type="text"
-                                    maxlength="150"
-                                    value="{{ servicio.viabilidad.contratista|default:'' }}">
+                                <label for="detalle-contratista">Contratista</label>
+                                <input id="detalle-contratista" name="contratista"
+                                       type="text" maxlength="150"
+                                       value="{{ servicio.viabilidad.contratista|default:'' }}">
                             </div>
 
                             <div class="form-field">
-                                <label for="detalle-fecha-viabilidad">
-                                    Fecha de viabilidad
-                                </label>
-                                <input
-                                    id="detalle-fecha-viabilidad"
-                                    name="fecha_viabilidad"
-                                    type="date"
-                                    value="{{ servicio.viabilidad.fecha_viabilidad|date:'Y-m-d' }}">
+                                <label for="detalle-fecha-viabilidad">Fecha de viabilidad</label>
+                                <input id="detalle-fecha-viabilidad"
+                                       name="fecha_viabilidad" type="date"
+                                       value="{{ servicio.viabilidad.fecha_viabilidad|date:'Y-m-d' }}">
                             </div>
-
                         </div>
 
                         <!-- HISTORIAL DE VIABILIDAD -->
@@ -420,80 +345,90 @@
                             <div class="section-heading historial-heading">
                                 <div>
                                     <h3>Historial de viabilidad</h3>
-                                    <p>
-                                        Avances, solicitudes y bloqueos registrados.
-                                    </p>
+                                    <p>Avances, solicitudes y bloqueos registrados.</p>
                                 </div>
 
-                                <button
-                                    type="button"
-                                    class="button-secondary"
-                                    id="abrir-formulario-actualizacion">
+                                <button type="button"
+                                        class="button-secondary"
+                                        id="abrir-formulario-actualizacion">
                                     Agregar actualización
                                 </button>
                             </div>
 
-                            <div
-                                id="estado-historial"
-                                class="historial-vacio"
-                                role="status"
-                                aria-live="polite">
+                            <div id="estado-historial"
+                                 class="historial-vacio"
+                                 role="status"
+                                 aria-live="polite">
                                 Cargando historial…
                             </div>
 
-                            <div
-                                id="lista-historial"
-                                class="historial-lista">
-                            </div>
+                            <div id="lista-historial" class="historial-lista"></div>
                         </section>
                     </section>
 
                     <!-- FASE 2: CONSTRUCCIÓN / INSTALACIÓN UK -->
-                    <section
-                        class="form-content fase-contenido"
-                        data-phase-panel="CONSTRUCCION"
-                        id="panel-construccion"
-                        hidden>
+                    <section class="form-content fase-contenido"
+                             data-phase-panel="CONSTRUCCION"
+                             id="panel-construccion"
+                             {% if servicio.fase_actual != "CONSTRUCCION" %}hidden{% endif %}>
 
                         <div class="section-heading">
                             <h2>Construcción / Instalación UK</h2>
-                            <p>Registra la información de la conexión externa e interna y consulta el historial de actividades del circuito.</p>
+                            <p>
+                                Registra la información de la conexión externa e interna
+                                y consulta el historial de actividades del circuito.
+                            </p>
                         </div>
 
                         <div class="viability-grid detalle-viability-grid">
                             <div class="form-field">
                                 <label for="construccion-nodo-a">Nodo A (externo)</label>
-                                <input id="construccion-nodo-a" name="nodo_a" type="text" maxlength="100"
+                                <input id="construccion-nodo-a" name="nodo_a"
+                                       type="text" maxlength="100"
                                        value="{{ servicio.construccion.nodo_a|default:'' }}">
                             </div>
+
                             <div class="form-field">
                                 <label for="construccion-odf-externo">ODF externo</label>
-                                <input id="construccion-odf-externo" name="odf_externo" type="text" maxlength="100"
+                                <input id="construccion-odf-externo" name="odf_externo"
+                                       type="text" maxlength="100"
                                        value="{{ servicio.construccion.odf_externo|default:'' }}">
                             </div>
+
                             <div class="form-field">
                                 <label for="construccion-posiciones-externas">Posiciones externas</label>
-                                <input id="construccion-posiciones-externas" name="posiciones_externas" type="text" maxlength="100"
+                                <input id="construccion-posiciones-externas"
+                                       name="posiciones_externas" type="text"
+                                       maxlength="100"
                                        value="{{ servicio.construccion.posiciones_externas|default:'' }}">
                             </div>
+
                             <div class="form-field">
                                 <label for="construccion-nodo-b">Nodo B (interno)</label>
-                                <input id="construccion-nodo-b" name="nodo_b" type="text" maxlength="100"
+                                <input id="construccion-nodo-b" name="nodo_b"
+                                       type="text" maxlength="100"
                                        value="{{ servicio.construccion.nodo_b|default:'' }}">
                             </div>
+
                             <div class="form-field">
                                 <label for="construccion-odf-interno">ODF interno</label>
-                                <input id="construccion-odf-interno" name="odf_interno" type="text" maxlength="100"
+                                <input id="construccion-odf-interno" name="odf_interno"
+                                       type="text" maxlength="100"
                                        value="{{ servicio.construccion.odf_interno|default:'' }}">
                             </div>
+
                             <div class="form-field">
                                 <label for="construccion-posiciones-internas">Posiciones internas</label>
-                                <input id="construccion-posiciones-internas" name="posiciones_internas" type="text" maxlength="100"
+                                <input id="construccion-posiciones-internas"
+                                       name="posiciones_internas" type="text"
+                                       maxlength="100"
                                        value="{{ servicio.construccion.posiciones_internas|default:'' }}">
                             </div>
+
                             <div class="form-field">
                                 <label for="construccion-fecha">Fecha de construcción</label>
-                                <input id="construccion-fecha" name="fecha_construccion" type="date"
+                                <input id="construccion-fecha" name="fecha_construccion"
+                                       type="date"
                                        value="{{ servicio.construccion.fecha_construccion|date:'Y-m-d' }}">
                             </div>
                         </div>
@@ -503,101 +438,454 @@
                             <div class="section-heading historial-heading">
                                 <div>
                                     <h3>Historial de construcción</h3>
-                                    <p>Consulta los avances, bloqueos y solicitudes registrados para Instalación UK.</p>
+                                    <p>
+                                        Consulta los avances, bloqueos y solicitudes
+                                        registrados para Instalación UK.
+                                    </p>
                                 </div>
-                                <button type="button" class="button-secondary" id="abrir-formulario-actualizacion-construccion">
+
+                                <button type="button"
+                                        class="button-secondary"
+                                        id="abrir-formulario-actualizacion-construccion">
                                     Agregar actualización
                                 </button>
                             </div>
-                            <div id="estado-historial-construccion" class="historial-vacio" role="status" aria-live="polite">
+
+                            <div id="estado-historial-construccion"
+                                 class="historial-vacio"
+                                 role="status"
+                                 aria-live="polite">
                                 Selecciona la fase Construcción para consultar el historial.
                             </div>
-                            <div id="lista-historial-construccion" class="historial-lista"></div>
+
+                            <div id="lista-historial-construccion"
+                                 class="historial-lista"></div>
                         </section>
                     </section>
 
                     <!-- FASE 3: EQUIPOS -->
-                    <section
-                        class="form-content fase-contenido"
-                        data-phase-panel="EQUIPOS"
-                        id="panel-equipos"
-                        hidden>
+                    <section class="form-content fase-contenido"
+                             data-phase-panel="EQUIPOS"
+                             id="panel-equipos"
+                             {% if servicio.fase_actual != "EQUIPOS" %}hidden{% endif %}>
 
                         <div class="section-heading">
-                            <h2>Equipos</h2>
+                            <h2>Equipos y configuración de red</h2>
                             <p>
-                                <h1>equipos</h1>
-                                Aquí se mostrarán los equipos asociados al circuito.
+                                Información de los equipos y parámetros de conectividad
+                                de Capa 2 y Capa 3 asociados al circuito.
                             </p>
                         </div>
+
+                        <!-- CAPA 2 -->
+                        <section class="form-section">
+                            <div class="section-heading">
+                                <h3>Capa 2 — Acceso y transporte</h3>
+                                <p>Información de acceso, puertos y equipos de transporte.</p>
+                            </div>
+
+                            <div class="viability-grid detalle-viability-grid">
+                                <div class="form-field">
+                                    <label for="equipos-olt">OLT</label>
+                                    <input id="equipos-olt" name="olt" type="text"
+                                           maxlength="100"
+                                           value="{{ servicio.equipos.olt|default:'' }}">
+                                </div>
+
+                                <div class="form-field">
+                                    <label for="equipos-ip-olt">IP de OLT</label>
+                                    <input id="equipos-ip-olt" name="ip_olt" type="text"
+                                           maxlength="45"
+                                           value="{{ servicio.equipos.ip_olt|default:'' }}">
+                                </div>
+
+                                <div class="form-field">
+                                    <label for="equipos-puerto-olt">Puerto OLT</label>
+                                    <input id="equipos-puerto-olt" name="puerto_olt"
+                                           type="text" maxlength="100"
+                                           value="{{ servicio.equipos.puerto_olt|default:'' }}">
+                                </div>
+
+                                <div class="form-field">
+                                    <label for="equipos-vlan-olt">VLAN OLT</label>
+                                    <input id="equipos-vlan-olt" name="vlan_olt"
+                                           type="text" maxlength="50"
+                                           value="{{ servicio.equipos.vlan_olt|default:'' }}">
+                                </div>
+
+                                <div class="form-field">
+                                    <label for="equipos-cai">CAI</label>
+                                    <input id="equipos-cai" name="cai" type="text"
+                                           maxlength="100"
+                                           value="{{ servicio.equipos.cai|default:'' }}">
+                                </div>
+
+                                <div class="form-field">
+                                    <label for="equipos-cto">CTO</label>
+                                    <input id="equipos-cto" name="cto" type="text"
+                                           maxlength="100"
+                                           value="{{ servicio.equipos.cto|default:'' }}">
+                                </div>
+
+                                <div class="form-field">
+                                    <label for="equipos-tx">TX</label>
+                                    <input id="equipos-tx" name="tx" type="text"
+                                           maxlength="100"
+                                           value="{{ servicio.equipos.tx|default:'' }}">
+                                </div>
+
+                                <div class="form-field">
+                                    <label for="equipos-idu">IDU</label>
+                                    <input id="equipos-idu" name="idu" type="text"
+                                           maxlength="100"
+                                           value="{{ servicio.equipos.idu|default:'' }}">
+                                </div>
+
+                                <div class="form-field">
+                                    <label for="equipos-odu">ODU</label>
+                                    <input id="equipos-odu" name="odu" type="text"
+                                           maxlength="100"
+                                           value="{{ servicio.equipos.odu|default:'' }}">
+                                </div>
+                            </div>
+                        </section>
+
+                        <!-- CAPA 3 -->
+                        <section class="form-section">
+                            <div class="section-heading">
+                                <h3>Capa 3 — Enrutamiento y direccionamiento IP</h3>
+                                <p>
+                                    Información de red IP, interfaces, VLAN y direccionamiento.
+                                </p>
+                            </div>
+
+                            <div class="viability-grid detalle-viability-grid">
+                                <div class="form-field">
+                                    <label for="equipos-vprn">VPRN</label>
+                                    <input id="equipos-vprn" name="vprn" type="text"
+                                           maxlength="100"
+                                           value="{{ servicio.equipos.vprn|default:'' }}">
+                                </div>
+
+                                <div class="form-field">
+                                    <label for="equipos-nombre-pe">Nombre PE</label>
+                                    <input id="equipos-nombre-pe" name="nombre_pe"
+                                           type="text" maxlength="100"
+                                           value="{{ servicio.equipos.nombre_pe|default:'' }}">
+                                </div>
+
+                                <div class="form-field">
+                                    <label for="equipos-ip-pe">IP PE</label>
+                                    <input id="equipos-ip-pe" name="ip_pe" type="text"
+                                           maxlength="45"
+                                           value="{{ servicio.equipos.ip_pe|default:'' }}">
+                                </div>
+
+                                <div class="form-field">
+                                    <label for="equipos-ip-red">IP de red</label>
+                                    <input id="equipos-ip-red" name="ip_red" type="text"
+                                           maxlength="100"
+                                           value="{{ servicio.equipos.ip_red|default:'' }}">
+                                </div>
+
+                                <div class="form-field">
+                                    <label for="equipos-ip-cpe">IP CPE</label>
+                                    <input id="equipos-ip-cpe" name="ip_cpe" type="text"
+                                           maxlength="45"
+                                           value="{{ servicio.equipos.ip_cpe|default:'' }}">
+                                </div>
+
+                                <div class="form-field">
+                                    <label for="equipos-ip-wan">IP WAN</label>
+                                    <input id="equipos-ip-wan" name="ip_wan" type="text"
+                                           maxlength="45"
+                                           value="{{ servicio.equipos.ip_wan|default:'' }}">
+                                </div>
+
+                                <div class="form-field">
+                                    <label for="equipos-sap">SAP</label>
+                                    <input id="equipos-sap" name="sap" type="text"
+                                           maxlength="100"
+                                           value="{{ servicio.equipos.sap|default:'' }}">
+                                </div>
+
+                                <div class="form-field">
+                                    <label for="equipos-interface">Interface</label>
+                                    <input id="equipos-interface" name="interface"
+                                           type="text" maxlength="100"
+                                           value="{{ servicio.equipos.interface|default:'' }}">
+                                </div>
+
+                                <div class="form-field">
+                                    <label for="equipos-vlan">VLAN</label>
+                                    <input id="equipos-vlan" name="vlan" type="text"
+                                           maxlength="50"
+                                           value="{{ servicio.equipos.vlan|default:'' }}">
+                                </div>
+
+                                <div class="form-field">
+                                    <label for="equipos-ip-publica">IP pública</label>
+                                    <input id="equipos-ip-publica" name="ip_publica"
+                                           type="text" maxlength="100"
+                                           value="{{ servicio.equipos.ip_publica|default:'' }}">
+                                </div>
+
+                                <div class="form-field">
+                                    <label for="equipos-loopback">Loopback</label>
+                                    <input id="equipos-loopback" name="loopback"
+                                           type="text" maxlength="100"
+                                           value="{{ servicio.equipos.loopback|default:'' }}">
+                                </div>
+
+                                <div class="form-field">
+                                    <label for="equipos-lan">LAN</label>
+                                    <input id="equipos-lan" name="lan" type="text"
+                                           maxlength="200"
+                                           value="{{ servicio.equipos.lan|default:'' }}">
+                                </div>
+                            </div>
+                        </section>
                     </section>
 
                     <!-- FASE 4: MIGRACIÓN -->
-                    <section
-                        class="form-content fase-contenido"
-                        data-phase-panel="MIGRACION"
-                        id="panel-migracion"
-                        hidden>
+                    <section class="form-content fase-contenido"
+                             data-phase-panel="MIGRACION"
+                             id="panel-migracion"
+                             {% if servicio.fase_actual != "MIGRACION" %}hidden{% endif %}>
 
                         <div class="section-heading">
                             <h2>Migración</h2>
-                            <p>
-                                Aquí se mostrarán los datos registrados de migración.
-                            </p>
+                            <p>Información de la migración del circuito.</p>
+                        </div>
+
+                        <div class="viability-grid detalle-viability-grid">
+                            <div class="form-field">
+                                <label for="migracion-implantador">Implantador</label>
+                                <input id="migracion-implantador" name="implantador"
+                                       type="text" maxlength="150"
+                                       value="{{ servicio.migracion.implantador|default:'' }}">
+                            </div>
+
+                            <div class="form-field">
+                                <label for="migracion-cgp-pm">CGP / PM</label>
+                                <input id="migracion-cgp-pm" name="cgp_pm"
+                                       type="text" maxlength="150"
+                                       value="{{ servicio.migracion.cgp_pm|default:'' }}">
+                            </div>
+
+                            <div class="form-field">
+                                <label for="migracion-pm-lider">PM líder</label>
+                                <input id="migracion-pm-lider" name="pm_lider"
+                                       type="text" maxlength="150"
+                                       value="{{ servicio.migracion.pm_lider|default:'' }}">
+                            </div>
+
+                            <div class="form-field">
+                                <label for="migracion-equipo">Equipo</label>
+                                <input id="migracion-equipo" name="equipo"
+                                       type="text" maxlength="150"
+                                       value="{{ servicio.migracion.equipo|default:'' }}">
+                            </div>
+
+                            <div class="form-field">
+                                <label for="migracion-serial">Serial</label>
+                                <input id="migracion-serial" name="serial"
+                                       type="text" maxlength="150"
+                                       value="{{ servicio.migracion.serial|default:'' }}">
+                            </div>
+
+                            <div class="form-field">
+                                <label for="migracion-linea">Línea</label>
+                                <input id="migracion-linea" name="linea"
+                                       type="text" maxlength="150"
+                                       value="{{ servicio.migracion.linea|default:'' }}">
+                            </div>
+
+                            <div class="form-field">
+                                <label for="migracion-adicionales">Adicionales</label>
+                                <textarea id="migracion-adicionales" name="adicionales"
+                                          rows="3">{{ servicio.migracion.adicionales|default:'' }}</textarea>
+                            </div>
+
+                            <div class="form-field">
+                                <label for="migracion-plantilla">Plantilla TXT</label>
+                                <textarea id="migracion-plantilla" name="plantilla_txt"
+                                          rows="5">{{ servicio.migracion.plantilla_txt|default:'' }}</textarea>
+                            </div>
+
+                            <div class="form-field">
+                                <label for="migracion-fecha">Fecha de migración</label>
+                                <input id="migracion-fecha" name="fecha_migracion"
+                                       type="date"
+                                       value="{{ servicio.migracion.fecha_migracion|date:'Y-m-d' }}">
+                            </div>
                         </div>
                     </section>
 
                     <!-- FASE 5: ENTREGA -->
-                    <section
-                        class="form-content fase-contenido"
-                        data-phase-panel="ENTREGA"
-                        id="panel-entrega"
-                        hidden>
+                    <section class="form-content fase-contenido"
+                             data-phase-panel="ENTREGA"
+                             id="panel-entrega"
+                             {% if servicio.fase_actual != "ENTREGA" and servicio.fase_actual != "FINALIZADO" %}hidden{% endif %}>
 
                         <div class="section-heading">
-                            <h2>Entrega</h2>
-                            <p>
-                                Aquí se mostrarán las pruebas y los datos registrados.
-                            </p>
+                            <h2>Entrega del servicio</h2>
+                            <p>Información de la entrega y aceptación del servicio.</p>
+                        </div>
+
+                        <div class="viability-grid detalle-viability-grid">
+                            <div class="form-field">
+                                <label for="entrega-cliente-remoto">Cliente remoto</label>
+                                <input id="entrega-cliente-remoto" name="cliente_remoto"
+                                       type="text" maxlength="200"
+                                       value="{{ servicio.entrega.cliente_remoto|default:'' }}">
+                            </div>
+
+                            <div class="form-field">
+                                <label for="entrega-cliente-sitio">Cliente en sitio</label>
+                                <input id="entrega-cliente-sitio" name="cliente_sitio"
+                                       type="text" maxlength="200"
+                                       value="{{ servicio.entrega.cliente_sitio|default:'' }}">
+                            </div>
+
+                            <div class="form-field">
+                                <label for="entrega-cedula-cliente-sitio">
+                                    Cédula del cliente en sitio
+                                </label>
+                                <input id="entrega-cedula-cliente-sitio"
+                                       name="cedula_cliente_sitio" type="text"
+                                       maxlength="30"
+                                       value="{{ servicio.entrega.cedula_cliente_sitio|default:'' }}">
+                            </div>
+
+                            <div class="form-field">
+                                <p class="field-help">
+                                    Recuerda registrar el nombre y número de contacto
+                                    de la persona en sitio en las actualizaciones
+                                    de Viabilidad o Construcción, según corresponda.
+                                </p>
+                            </div>
                         </div>
                     </section>
 
                     <!-- BOTONES PRINCIPALES -->
                     <div class="form-actions">
-                        <a href="{% url 'seguimiento' %}"
-                           class="button-cancel">
-                            Cancelar
-                        </a>
+                        {% if servicio.estado_servicio == "ACTIVO" and servicio.fase_actual != "FINALIZADO" %}
+                            <button type="button"
+                                    class="button-cancel"
+                                    id="mostrar-formulario-cancelacion"
+                                    onclick="document.getElementById('formulario-cancelacion-servicio').hidden = false; this.hidden = true;">
+                                Cancelar servicio
+                            </button>
 
-                        <button
-                            type="submit"
-                            class="button-save"
-                            id="btn-guardar-detalle"
-                            data-action="guardar">
-                            Guardar
-                        </button>
+                            <button type="submit"
+                                    class="button-save"
+                                    id="btn-guardar-detalle"
+                                    data-action="guardar">
+                                Guardar
+                            </button>
 
-                        <button
-                            type="submit"
-                            class="button-next"
-                            id="btn-siguiente-fase"
-                            data-action="siguiente">
-                            Siguiente fase
-                        </button>
+                            <button type="submit"
+                                    class="button-next"
+                                    id="btn-siguiente-fase"
+                                    data-action="siguiente">
+                                {% if servicio.fase_actual == "ENTREGA" %}
+                                    Finalizar servicio
+                                {% else %}
+                                    Siguiente fase
+                                {% endif %}
+                            </button>
+                        {% elif servicio.estado_servicio == "CANCELADO" %}
+                            <p class="servicio-finalizado-mensaje" role="status">
+                                Este servicio está cancelado y disponible únicamente para consulta.
+                            </p>
+                        {% else %}
+                            <p class="servicio-finalizado-mensaje" role="status">
+                                Este servicio está finalizado y disponible únicamente para consulta.
+                            </p>
+                        {% endif %}
                     </div>
                 </form>
 
-                <!-- FORMULARIO INDEPENDIENTE DE ACTUALIZACIONES -->
+                <!-- FORMULARIO INDEPENDIENTE: CANCELACIÓN DEL SERVICIO -->
+                {% if servicio.estado_servicio == "ACTIVO" and servicio.fase_actual != "FINALIZADO" %}
+                <section id="formulario-cancelacion-servicio"
+                         class="actualizacion-panel"
+                         hidden>
+                    <form method="post"
+                          action="{% url 'detalle_servicio' servicio.circuito %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="accion" value="cancelar">
+
+                        <div class="section-heading">
+                            <h3>Cancelar servicio</h3>
+                            <p>
+                                Indica el motivo de la cancelación. Esta acción bloqueará
+                                futuras modificaciones del circuito.
+                            </p>
+                        </div>
+
+                        <div class="form-field">
+                            <label for="motivo-cancelacion">Motivo de cancelación <span>*</span></label>
+                            <textarea id="motivo-cancelacion"
+                                      name="motivo_cancelacion"
+                                      rows="4"
+                                      maxlength="2000"
+                                      placeholder="Escribe el motivo por el cual se cancela el servicio..."
+                                      required></textarea>
+                        </div>
+
+                        <div class="form-actions">
+                            <button type="button"
+                                    class="button-cancel"
+                                    onclick="document.getElementById('formulario-cancelacion-servicio').hidden = true; document.getElementById('mostrar-formulario-cancelacion').hidden = false;">
+                                Volver
+                            </button>
+                            <button type="submit"
+                                    class="button-save"
+                                    onclick="return confirm('¿Confirmas la cancelación de este servicio? Esta acción no se puede deshacer.');">
+                                Confirmar cancelación
+                            </button>
+                        </div>
+                    </form>
+                </section>
+                {% endif %}
+
+                <!-- INFORMACIÓN DEL SERVICIO CANCELADO -->
+                {% if servicio.estado_servicio == "CANCELADO" %}
+                <section class="actualizacion-panel"
+                         aria-labelledby="titulo-servicio-cancelado">
+                    <div class="section-heading">
+                        <h3 id="titulo-servicio-cancelado">Información de cancelación</h3>
+                        <p>Este servicio fue cancelado y está disponible únicamente para consulta.</p>
+                    </div>
+
+                    <div class="viability-grid">
+                        <div class="form-field">
+                            <label>Estado</label>
+                            <input type="text" value="CANCELADO" readonly>
+                        </div>
+                        <div class="form-field">
+                            <label>Fecha y hora de cancelación</label>
+                            <input type="text"
+                                   value="{{ servicio.fecha_cancelacion|date:'d/m/Y H:i'|default:'No registrada' }}"
+                                   readonly>
+                        </div>
+                        <div class="form-field">
+                            <label>Motivo de cancelación</label>
+                            <textarea rows="4" readonly>{{ servicio.motivo_cancelacion|default:"No se registró un motivo." }}</textarea>
+                        </div>
+                    </div>
+                </section>
+                {% endif %}
+
+                <!-- FORMULARIO INDEPENDIENTE: ACTUALIZACIÓN DE VIABILIDAD -->
                 {% if servicio.fase_actual == "VIABILIDAD" %}
-                <div
-                    id="contenedor-formulario-actualizacion"
-                    class="actualizacion-panel"
-                    hidden>
+                <div id="contenedor-formulario-actualizacion"
+                     class="actualizacion-panel"
+                     hidden>
 
-                    <form
-                        id="form-actualizacion-viabilidad"
-                        method="post">
-
+                    <form id="form-actualizacion-viabilidad" method="post">
                         {% csrf_token %}
 
                         <div class="section-heading">
@@ -609,15 +897,10 @@
                         </div>
 
                         <div class="viability-grid">
-
                             <div class="form-field">
-                                <label for="actualizacion-tipo">
-                                    Tipo de actualización
-                                </label>
-                                <select
-                                    id="actualizacion-tipo"
-                                    name="tipo_actualizacion"
-                                    required>
+                                <label for="actualizacion-tipo">Tipo de actualización</label>
+                                <select id="actualizacion-tipo"
+                                        name="tipo_actualizacion" required>
                                     <option value="">Selecciona una opción</option>
                                     <option value="AVANCE">Avance</option>
                                     <option value="BLOQUEO">Bloqueo</option>
@@ -626,13 +909,9 @@
                             </div>
 
                             <div class="form-field">
-                                <label for="actualizacion-estado">
-                                    Estado de la actividad
-                                </label>
-                                <select
-                                    id="actualizacion-estado"
-                                    name="estado_actividad"
-                                    required>
+                                <label for="actualizacion-estado">Estado de la actividad</label>
+                                <select id="actualizacion-estado"
+                                        name="estado_actividad" required>
                                     <option value="">Selecciona una opción</option>
                                     <option value="PENDIENTE">Pendiente</option>
                                     <option value="EN_PROCESO">En proceso</option>
@@ -641,73 +920,54 @@
                             </div>
 
                             <div class="form-field">
-                                <label for="actualizacion-descripcion">
-                                    Descripción
-                                </label>
-                                <textarea
-                                    id="actualizacion-descripcion"
-                                    name="descripcion"
-                                    rows="4"
-                                    maxlength="2000"
-                                    required></textarea>
+                                <label for="actualizacion-descripcion">Descripción</label>
+                                <textarea id="actualizacion-descripcion"
+                                          name="descripcion"
+                                          rows="4"
+                                          maxlength="2000"
+                                          placeholder="Describe el avance, solicitud o bloqueo. Recuerda registrar el nombre y número de contacto de la persona en sitio."
+                                          required></textarea>
                             </div>
 
                             <div class="form-field">
-                                <label for="actualizacion-proxima-accion">
-                                    Próxima acción
-                                </label>
-                                <input
-                                    id="actualizacion-proxima-accion"
-                                    name="proxima_accion"
-                                    type="text"
-                                    maxlength="500">
+                                <label for="actualizacion-proxima-accion">Próxima acción</label>
+                                <input id="actualizacion-proxima-accion"
+                                       name="proxima_accion" type="text"
+                                       maxlength="500">
                             </div>
 
                             <div class="form-field">
-                                <label for="actualizacion-responsable">
-                                    Responsable de la acción
-                                </label>
-                                <input
-                                    id="actualizacion-responsable"
-                                    name="responsable_accion"
-                                    type="text"
-                                    maxlength="150">
+                                <label for="actualizacion-responsable">Responsable de la acción</label>
+                                <input id="actualizacion-responsable"
+                                       name="responsable_accion" type="text"
+                                       maxlength="150">
                             </div>
 
                             <div class="form-field">
-                                <label for="actualizacion-visibilidad">
-                                    Visibilidad
-                                </label>
-                                <select
-                                    id="actualizacion-visibilidad"
-                                    name="visibilidad"
-                                    required>
+                                <label for="actualizacion-visibilidad">Visibilidad</label>
+                                <select id="actualizacion-visibilidad"
+                                        name="visibilidad" required>
                                     <option value="">Selecciona una opción</option>
                                     <option value="INTERNA">Interna</option>
                                     <option value="CLIENTE">Cliente</option>
                                 </select>
                             </div>
-
                         </div>
 
-                        <div
-                            id="mensaje-actualizacion"
-                            role="status"
-                            aria-live="polite">
-                        </div>
+                        <div id="mensaje-actualizacion"
+                             role="status"
+                             aria-live="polite"></div>
 
                         <div class="form-actions">
-                            <button
-                                type="button"
-                                class="button-cancel"
-                                id="cancelar-actualizacion">
+                            <button type="button"
+                                    class="button-cancel"
+                                    id="cancelar-actualizacion">
                                 Cancelar
                             </button>
 
-                            <button
-                                type="submit"
-                                class="button-save"
-                                id="guardar-actualizacion">
+                            <button type="submit"
+                                    class="button-save"
+                                    id="guardar-actualizacion">
                                 Guardar actualización
                             </button>
                         </div>
@@ -715,59 +975,109 @@
                 </div>
                 {% endif %}
 
-                <!-- FORMULARIO INDEPENDIENTE DE ACTUALIZACIONES DE CONSTRUCCIÓN -->
+                <!-- FORMULARIO INDEPENDIENTE: ACTUALIZACIÓN DE CONSTRUCCIÓN -->
                 {% if servicio.fase_actual == "CONSTRUCCION" %}
-                <div id="contenedor-formulario-actualizacion-construccion" class="actualizacion-panel" hidden>
+                <div id="contenedor-formulario-actualizacion-construccion"
+                     class="actualizacion-panel"
+                     hidden>
+
                     <form id="form-actualizacion-construccion" method="post">
                         {% csrf_token %}
+
                         <div class="section-heading">
                             <h3>Nueva actualización de construcción</h3>
-                            <p>Registra un avance, una solicitud o un bloqueo de Instalación UK.</p>
+                            <p>
+                                Registra un avance, una solicitud o un bloqueo
+                                de Instalación UK.
+                            </p>
                         </div>
+
                         <div class="viability-grid">
                             <div class="form-field">
-                                <label for="construccion-actualizacion-tipo">Tipo de actualización</label>
-                                <select id="construccion-actualizacion-tipo" name="tipo_actualizacion" required>
+                                <label for="construccion-actualizacion-tipo">
+                                    Tipo de actualización
+                                </label>
+                                <select id="construccion-actualizacion-tipo"
+                                        name="tipo_actualizacion" required>
                                     <option value="">Selecciona una opción</option>
                                     <option value="AVANCE">Avance</option>
                                     <option value="BLOQUEO">Bloqueo</option>
                                     <option value="SOLICITUD">Solicitud</option>
                                 </select>
                             </div>
+
                             <div class="form-field">
-                                <label for="construccion-actualizacion-estado">Estado de la actividad</label>
-                                <select id="construccion-actualizacion-estado" name="estado_actividad" required>
+                                <label for="construccion-actualizacion-estado">
+                                    Estado de la actividad
+                                </label>
+                                <select id="construccion-actualizacion-estado"
+                                        name="estado_actividad" required>
                                     <option value="">Selecciona una opción</option>
                                     <option value="PENDIENTE">Pendiente</option>
                                     <option value="EN_PROCESO">En proceso</option>
                                     <option value="COMPLETADA">Completada</option>
                                 </select>
                             </div>
+
                             <div class="form-field">
-                                <label for="construccion-actualizacion-descripcion">Descripción</label>
-                                <textarea id="construccion-actualizacion-descripcion" name="descripcion" rows="4" maxlength="2000" required></textarea>
+                                <label for="construccion-actualizacion-descripcion">
+                                    Descripción
+                                </label>
+                                <textarea id="construccion-actualizacion-descripcion"
+                                          name="descripcion"
+                                          rows="4"
+                                          maxlength="2000"
+                                          placeholder="Describe el avance de la instalación UK. Recuerda registrar el nombre y número de contacto de la persona en sitio."
+                                          required></textarea>
                             </div>
+
                             <div class="form-field">
-                                <label for="construccion-actualizacion-proxima-accion">Próxima acción</label>
-                                <input id="construccion-actualizacion-proxima-accion" name="proxima_accion" type="text" maxlength="500">
+                                <label for="construccion-actualizacion-proxima-accion">
+                                    Próxima acción
+                                </label>
+                                <input id="construccion-actualizacion-proxima-accion"
+                                       name="proxima_accion" type="text"
+                                       maxlength="500">
                             </div>
+
                             <div class="form-field">
-                                <label for="construccion-actualizacion-responsable">Responsable de la acción</label>
-                                <input id="construccion-actualizacion-responsable" name="responsable_accion" type="text" maxlength="150">
+                                <label for="construccion-actualizacion-responsable">
+                                    Responsable de la acción
+                                </label>
+                                <input id="construccion-actualizacion-responsable"
+                                       name="responsable_accion" type="text"
+                                       maxlength="150">
                             </div>
+
                             <div class="form-field">
-                                <label for="construccion-actualizacion-visibilidad">Visibilidad</label>
-                                <select id="construccion-actualizacion-visibilidad" name="visibilidad" required>
+                                <label for="construccion-actualizacion-visibilidad">
+                                    Visibilidad
+                                </label>
+                                <select id="construccion-actualizacion-visibilidad"
+                                        name="visibilidad" required>
                                     <option value="">Selecciona una opción</option>
                                     <option value="INTERNA">Interna</option>
                                     <option value="CLIENTE">Cliente</option>
                                 </select>
                             </div>
                         </div>
-                        <div id="mensaje-actualizacion-construccion" role="status" aria-live="polite"></div>
+
+                        <div id="mensaje-actualizacion-construccion"
+                             role="status"
+                             aria-live="polite"></div>
+
                         <div class="form-actions">
-                            <button type="button" class="button-cancel" id="cancelar-actualizacion-construccion">Cancelar</button>
-                            <button type="submit" class="button-save" id="guardar-actualizacion-construccion">Guardar actualización</button>
+                            <button type="button"
+                                    class="button-cancel"
+                                    id="cancelar-actualizacion-construccion">
+                                Cancelar
+                            </button>
+
+                            <button type="submit"
+                                    class="button-save"
+                                    id="guardar-actualizacion-construccion">
+                                Guardar actualización
+                            </button>
                         </div>
                     </form>
                 </div>
@@ -779,12 +1089,10 @@
 </div>
 
 <!-- NOTIFICACIONES -->
-<div
-    class="toast"
-    id="toast"
-    role="status"
-    aria-live="polite">
-</div>
+<div class="toast"
+     id="toast"
+     role="status"
+     aria-live="polite"></div>
 
 </body>
 </html>

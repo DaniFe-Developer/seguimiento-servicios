@@ -1,11 +1,13 @@
 
 import json
+import logging
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import IntegrityError, transaction
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from django.utils.dateparse import parse_date
 from django.views.decorators.http import require_GET, require_POST, require_http_methods
 
@@ -14,9 +16,13 @@ from .models import (
     Viabilidad,
     Construccion,
     Equipos,
+    Migracion,
+    Entrega,
     ActualizacionViabilidad,
     ActualizacionConstruccion,
 )
+
+logger = logging.getLogger(__name__)
 
 
 # =========================================================
@@ -32,6 +38,52 @@ def respuesta_error(mensaje, estado=400):
         {"ok": False, "error": mensaje},
         status=estado,
     )
+
+
+def es_cliente(request):
+    return getattr(request.user, "tipo_usuario", None) == "CLIENTE"
+
+
+def obtener_servicio(circuito):
+    return get_object_or_404(
+        Servicio.objects.select_related(
+            "viabilidad",
+            "construccion",
+            "equipos",
+            "migracion",
+            "entrega",
+        ),
+        circuito=circuito,
+    )
+
+
+def guardar_campos_texto(request, instancia, campos):
+    """
+    Guarda únicamente los campos permitidos para la fase.
+    No modifica campos que no estén en la lista.
+    """
+    for campo in campos:
+        valor = request.POST.get(campo, "").strip()
+        setattr(instancia, campo, valor)
+
+
+def guardar_fecha(request, instancia, campo, nombre_fase):
+    """
+    Valida y guarda una fecha opcional.
+    Devuelve True si la fecha es válida.
+    """
+    fecha_texto = request.POST.get(campo, "").strip()
+    fecha = parse_date(fecha_texto) if fecha_texto else None
+
+    if fecha_texto and fecha is None:
+        messages.error(
+            request,
+            f"La fecha de {nombre_fase} no tiene un formato válido.",
+        )
+        return False
+
+    setattr(instancia, campo, fecha)
+    return True
 
 
 def datos_actualizacion(actualizacion):
@@ -52,18 +104,18 @@ def datos_actualizacion(actualizacion):
     }
 
 
+# =========================================================
+# ACTUALIZACIONES E HISTORIAL DE FASES
+# =========================================================
+
 def crear_actualizacion(request, circuito, modelo, fase):
-    """
-    Guarda una actualización de Viabilidad o Construcción.
-    La fase debe seguir activa para aceptar cambios.
-    """
     if not confidencialidad_confirmada(request):
         return respuesta_error(
             "Debes confirmar la confidencialidad.",
             403,
         )
 
-    if getattr(request.user, "tipo_usuario", None) == "CLIENTE":
+    if es_cliente(request):
         return respuesta_error(
             "Tu perfil solo puede consultar la información.",
             403,
@@ -84,14 +136,15 @@ def crear_actualizacion(request, circuito, modelo, fase):
     responsable = datos.get("responsable_accion", "")
     visibilidad = datos.get("visibilidad")
 
-    if not isinstance(descripcion, str):
-        descripcion = ""
-
-    if not isinstance(proxima_accion, str):
-        proxima_accion = ""
-
-    if not isinstance(responsable, str):
-        responsable = ""
+    if not all(
+        isinstance(valor, str)
+        for valor in (
+            descripcion,
+            proxima_accion,
+            responsable,
+        )
+    ):
+        return respuesta_error("Hay campos con un formato inválido.")
 
     descripcion = descripcion.strip()
     proxima_accion = proxima_accion.strip()
@@ -120,6 +173,12 @@ def crear_actualizacion(request, circuito, modelo, fase):
             Servicio.objects.select_for_update(),
             circuito=circuito,
         )
+
+        if servicio.estado_servicio != Servicio.Estado.ACTIVO:
+            return respuesta_error(
+                "El servicio no está activo y no admite actualizaciones.",
+                409,
+            )
 
         if servicio.fase_actual != fase:
             return respuesta_error(
@@ -168,7 +227,7 @@ def listar_actualizaciones(request, circuito, modelo, fase):
         .order_by("-fecha_hora")
     )
 
-    if getattr(request.user, "tipo_usuario", None) == "CLIENTE":
+    if es_cliente(request):
         actualizaciones = actualizaciones.filter(
             visibilidad=modelo.Visibilidad.CLIENTE,
         )
@@ -198,7 +257,6 @@ def confirmar_confidencialidad(request):
         return respuesta_error("Aceptación no confirmada.")
 
     request.session["confidencialidad_confirmada"] = True
-
     return JsonResponse({"ok": True})
 
 
@@ -261,15 +319,17 @@ def agregar_servicio_view(request):
     contratista = request.POST.get("contratista", "").strip()
     fecha_texto = request.POST.get("fecha_viabilidad", "").strip()
 
+    # Validar campos obligatorios.
     if any(not valor for valor in datos.values()):
         messages.error(
             request,
-            "Completa todos los campos obligatorios.",
+            "No se pudo crear el servicio. Completa todos los campos obligatorios.",
         )
         return render(request, plantilla)
 
     circuito = datos["circuito"]
 
+    # Comprobar que el circuito no esté registrado.
     if Servicio.objects.filter(circuito=circuito).exists():
         messages.error(
             request,
@@ -277,10 +337,14 @@ def agregar_servicio_view(request):
         )
         return render(request, plantilla)
 
+    # Validar la fecha opcional.
     fecha = parse_date(fecha_texto) if fecha_texto else None
 
     if fecha_texto and fecha is None:
-        messages.error(request, "La fecha de viabilidad no es válida.")
+        messages.error(
+            request,
+            "La fecha de Viabilidad no es válida.",
+        )
         return render(request, plantilla)
 
     try:
@@ -309,10 +373,26 @@ def agregar_servicio_view(request):
             )
 
     except IntegrityError:
+        logger.exception(
+            "Error de integridad al crear el servicio con circuito %s",
+            circuito,
+        )
         messages.error(
             request,
-            "No se pudo guardar el servicio. "
-            "Verifica si el circuito ya existe y revisa los datos.",
+            "No se pudo guardar el servicio por un conflicto de integridad. "
+            "Revisa la consola de Django para conocer el detalle.",
+        )
+        return render(request, plantilla)
+
+    except Exception:
+        logger.exception(
+            "Error inesperado al crear el servicio con circuito %s",
+            circuito,
+        )
+        messages.error(
+            request,
+            "Ocurrió un error al guardar el servicio. "
+            "Revisa la consola de Django para conocer el detalle.",
         )
         return render(request, plantilla)
 
@@ -320,7 +400,6 @@ def agregar_servicio_view(request):
         request,
         f"El circuito {circuito} se guardó correctamente.",
     )
-
     return redirect("seguimiento")
 
 
@@ -377,7 +456,272 @@ def listar_actualizaciones_construccion(request, circuito):
 
 
 # =========================================================
-# DETALLE INTEGRAL Y GUARDADO DEL SERVICIO
+# GUARDAR INFORMACIÓN DE CADA FASE
+# =========================================================
+
+def guardar_viabilidad(request, servicio):
+    try:
+        viabilidad = servicio.viabilidad
+    except Viabilidad.DoesNotExist:
+        messages.error(
+            request,
+            "Este servicio no tiene información de Viabilidad.",
+        )
+        return False
+
+    campos_obligatorios = [
+        "nit",
+        "cliente",
+        "servicio",
+        "sede",
+        "departamento",
+        "ciudad",
+        "direccion",
+        "ancho_banda",
+        "tecnologia",
+        "proveedor",
+    ]
+
+    datos = {
+        campo: request.POST.get(campo, "").strip()
+        for campo in campos_obligatorios
+    }
+
+    if any(not valor for valor in datos.values()):
+        messages.error(
+            request,
+            "Completa todos los campos obligatorios de Viabilidad.",
+        )
+        return False
+
+    for campo, valor in datos.items():
+        setattr(viabilidad, campo, valor)
+
+    viabilidad.contratista = request.POST.get(
+        "contratista", ""
+    ).strip()
+
+    if not guardar_fecha(
+        request,
+        viabilidad,
+        "fecha_viabilidad",
+        "Viabilidad",
+    ):
+        return False
+
+    viabilidad.save()
+    return True
+
+
+def guardar_construccion(request, servicio):
+    construccion, _ = Construccion.objects.get_or_create(
+        circuito=servicio,
+    )
+
+    campos = [
+        "nodo_a",
+        "odf_externo",
+        "posiciones_externas",
+        "nodo_b",
+        "odf_interno",
+        "posiciones_internas",
+    ]
+
+    guardar_campos_texto(request, construccion, campos)
+
+    if not guardar_fecha(
+        request,
+        construccion,
+        "fecha_construccion",
+        "Construcción",
+    ):
+        return False
+
+    construccion.save()
+    return True
+
+
+def guardar_equipos(request, servicio):
+    equipos, _ = Equipos.objects.get_or_create(circuito=servicio)
+
+    campos = [
+        # Capa 2
+        "olt",
+        "ip_olt",
+        "puerto_olt",
+        "vlan_olt",
+        "cai",
+        "cto",
+        "tx",
+        "idu",
+        "odu",
+        # Capa 3
+        "vprn",
+        "nombre_pe",
+        "ip_pe",
+        "ip_red",
+        "ip_cpe",
+        "ip_wan",
+        "sap",
+        "interface",
+        "vlan",
+        "ip_publica",
+        "loopback",
+        "lan",
+    ]
+
+    guardar_campos_texto(request, equipos, campos)
+    equipos.save()
+    return True
+
+
+def guardar_migracion(request, servicio):
+    migracion, _ = Migracion.objects.get_or_create(circuito=servicio)
+
+    campos = [
+        "implantador",
+        "cgp_pm",
+        "pm_lider",
+        "equipo",
+        "serial",
+        "linea",
+        "adicionales",
+        "plantilla_txt",
+    ]
+
+    guardar_campos_texto(request, migracion, campos)
+
+    if not guardar_fecha(
+        request,
+        migracion,
+        "fecha_migracion",
+        "Migración",
+    ):
+        return False
+
+    migracion.save()
+    return True
+
+
+def guardar_entrega(request, servicio):
+    entrega, _ = Entrega.objects.get_or_create(circuito=servicio)
+
+    campos = [
+        "cliente_remoto",
+        "cliente_sitio",
+        "cedula_cliente_sitio",
+    ]
+
+    guardar_campos_texto(request, entrega, campos)
+    entrega.save()
+    return True
+
+
+# =========================================================
+# AVANZAR EL CICLO DE VIDA
+# =========================================================
+
+def avanzar_fase(request, servicio):
+    fase = servicio.fase_actual
+
+    if servicio.estado_servicio != Servicio.Estado.ACTIVO:
+        messages.error(
+            request,
+            "Solo se puede avanzar un servicio activo.",
+        )
+        return False
+
+    if fase == Servicio.Fase.VIABILIDAD:
+        ultima = (
+            ActualizacionViabilidad.objects
+            .filter(circuito=servicio)
+            .order_by("-fecha_hora")
+            .first()
+        )
+
+        if (
+            ultima is None
+            or ultima.estado_actividad
+            != ActualizacionViabilidad.EstadoActividad.COMPLETADA
+        ):
+            messages.error(
+                request,
+                "Debes registrar una actualización de Viabilidad "
+                "con estado Completada antes de avanzar.",
+            )
+            return False
+
+        Construccion.objects.get_or_create(circuito=servicio)
+        servicio.fase_actual = Servicio.Fase.CONSTRUCCION
+        servicio.porcentaje_avance = 20
+
+    elif fase == Servicio.Fase.CONSTRUCCION:
+        ultima = (
+            ActualizacionConstruccion.objects
+            .filter(circuito=servicio)
+            .order_by("-fecha_hora")
+            .first()
+        )
+
+        if (
+            ultima is None
+            or ultima.estado_actividad
+            != ActualizacionConstruccion.EstadoActividad.COMPLETADA
+        ):
+            messages.error(
+                request,
+                "Debes registrar una actualización de Construcción "
+                "con estado Completada antes de avanzar a Equipos.",
+            )
+            return False
+
+        Equipos.objects.get_or_create(circuito=servicio)
+        servicio.fase_actual = Servicio.Fase.EQUIPOS
+        servicio.porcentaje_avance = 40
+
+    elif fase == Servicio.Fase.EQUIPOS:
+        Migracion.objects.get_or_create(circuito=servicio)
+        servicio.fase_actual = Servicio.Fase.MIGRACION
+        servicio.porcentaje_avance = 60
+
+    elif fase == Servicio.Fase.MIGRACION:
+        Entrega.objects.get_or_create(circuito=servicio)
+        servicio.fase_actual = Servicio.Fase.ENTREGA
+        servicio.porcentaje_avance = 80
+
+    elif fase == Servicio.Fase.ENTREGA:
+        servicio.fase_actual = Servicio.Fase.FINALIZADO
+        servicio.porcentaje_avance = 100
+
+        # Según la regla del proyecto, un servicio finalizado
+        # debe permanecer ACTIVO.
+        servicio.estado_servicio = Servicio.Estado.ACTIVO
+
+    else:
+        messages.error(
+            request,
+            "El servicio ya llegó al final de su ciclo de vida.",
+        )
+        return False
+
+    servicio.save(
+        update_fields=[
+            "fase_actual",
+            "porcentaje_avance",
+            "estado_servicio",
+            "fecha_actualizacion",
+        ]
+    )
+
+    messages.success(
+        request,
+        "La fase se completó y el ciclo de vida se actualizó.",
+    )
+    return True
+
+
+# =========================================================
+# DETALLE INTEGRAL DEL SERVICIO
 # =========================================================
 
 @login_required
@@ -387,14 +731,12 @@ def detalle_servicio_view(request, circuito):
         return redirect("dashboard")
 
     if request.method == "POST":
-        if getattr(request.user, "tipo_usuario", None) == "CLIENTE":
+        if es_cliente(request):
             messages.error(
                 request,
                 "Tu perfil solo puede consultar la información del servicio.",
             )
             return redirect("detalle_servicio", circuito=circuito)
-
-        accion = request.POST.get("accion", "guardar")
 
         with transaction.atomic():
             servicio = get_object_or_404(
@@ -402,254 +744,109 @@ def detalle_servicio_view(request, circuito):
                 circuito=circuito,
             )
 
-            fase = servicio.fase_actual
+            accion = request.POST.get("accion", "guardar")
 
-            # Avanzar a la siguiente fase del ciclo de vida.
-            if accion == "siguiente":
-
-                # VIABILIDAD -> CONSTRUCCION
-                if fase == Servicio.Fase.VIABILIDAD:
-                    ultima = (
-                        ActualizacionViabilidad.objects
-                        .filter(circuito=servicio)
-                        .order_by("-fecha_hora")
-                        .first()
-                    )
-
-                    if (
-                        ultima is None
-                        or ultima.estado_actividad
-                        != ActualizacionViabilidad.EstadoActividad.COMPLETADA
-                    ):
-                        messages.error(
-                            request,
-                            "Debes registrar una actualización de Viabilidad "
-                            "completada antes de avanzar.",
-                        )
-                        return redirect(
-                            "detalle_servicio",
-                            circuito=circuito,
-                        )
-
-                    Construccion.objects.get_or_create(circuito=servicio)
-                    servicio.fase_actual = Servicio.Fase.CONSTRUCCION
-                    servicio.porcentaje_avance = 20
-                    servicio.save(
-                        update_fields=[
-                            "fase_actual",
-                            "porcentaje_avance",
-                            "fecha_actualizacion",
-                        ]
-                    )
-
-                    messages.success(
+            # Cancelación: debe procesarse antes del bloqueo general por estado.
+            if accion == "cancelar":
+                if servicio.estado_servicio != Servicio.Estado.ACTIVO:
+                    messages.error(
                         request,
-                        "Viabilidad completada. El servicio pasó a Construcción.",
+                        "Solo se pueden cancelar servicios activos.",
                     )
-                    return redirect(
-                        "detalle_servicio",
-                        circuito=circuito,
-                    )
+                    return redirect("detalle_servicio", circuito=circuito)
 
-                # CONSTRUCCION -> EQUIPOS
-                if fase == Servicio.Fase.CONSTRUCCION:
-                    ultima = (
-                        ActualizacionConstruccion.objects
-                        .filter(circuito=servicio)
-                        .order_by("-fecha_hora")
-                        .first()
-                    )
-
-                    if (
-                        ultima is None
-                        or ultima.estado_actividad
-                        != ActualizacionConstruccion.EstadoActividad.COMPLETADA
-                    ):
-                        messages.error(
-                            request,
-                            "Debes registrar una actualización de Construcción "
-                            "con estado Completada antes de avanzar a Equipos.",
-                        )
-                        return redirect(
-                            "detalle_servicio",
-                            circuito=circuito,
-                        )
-
-                    Equipos.objects.get_or_create(circuito=servicio)
-                    servicio.fase_actual = Servicio.Fase.EQUIPOS
-                    servicio.porcentaje_avance = 40
-                    servicio.save(
-                        update_fields=[
-                            "fase_actual",
-                            "porcentaje_avance",
-                            "fecha_actualizacion",
-                        ]
-                    )
-
-                    messages.success(
+                motivo = request.POST.get("motivo_cancelacion", "").strip()
+                if not motivo:
+                    messages.error(
                         request,
-                        "Construcción completada. El servicio pasó a Equipos.",
+                        "Debes ingresar el motivo de la cancelación.",
                     )
-                    return redirect(
-                        "detalle_servicio",
-                        circuito=circuito,
-                    )
+                    return redirect("detalle_servicio", circuito=circuito)
 
+                servicio.estado_servicio = Servicio.Estado.CANCELADO
+                servicio.fecha_cancelacion = timezone.now()
+                servicio.motivo_cancelacion = motivo
+                servicio.porcentaje_avance = 0
+                servicio.save(
+                    update_fields=[
+                        "estado_servicio",
+                        "fecha_cancelacion",
+                        "motivo_cancelacion",
+                        "porcentaje_avance",
+                        "fecha_actualizacion",
+                    ]
+                )
+
+                # Se conserva Viabilidad. Solo se neutralizan las fases posteriores.
+                for modelo in (Construccion, Equipos, Migracion):
+                    registro, _ = modelo.objects.get_or_create(circuito=servicio)
+
+                    for campo in modelo._meta.concrete_fields:
+                        if campo.primary_key:
+                            continue
+
+                        tipo_campo = campo.get_internal_type()
+                        if tipo_campo in ("CharField", "TextField"):
+                            setattr(registro, campo.name, "N/A")
+                        elif tipo_campo in ("DateField", "DateTimeField"):
+                            setattr(registro, campo.name, None)
+
+                    registro.save()
+
+                messages.success(
+                    request,
+                    f"El servicio {circuito} fue cancelado correctamente.",
+                )
+                return redirect("detalle_servicio", circuito=circuito)
+
+            # Toda acción distinta a cancelar queda bloqueada si el servicio no está activo.
+            if servicio.estado_servicio != Servicio.Estado.ACTIVO:
                 messages.error(
                     request,
-                    "No se puede avanzar desde la fase actual.",
+                    "El servicio no está activo y no admite modificaciones.",
                 )
-                return redirect(
-                    "detalle_servicio",
-                    circuito=circuito,
-                )
+                return redirect("detalle_servicio", circuito=circuito)
 
-            # Guardar únicamente la fase activa.
-            if fase == Servicio.Fase.VIABILIDAD:
-                try:
-                    viabilidad = servicio.viabilidad
-                except Viabilidad.DoesNotExist:
-                    messages.error(
-                        request,
-                        "Este servicio no tiene información de Viabilidad.",
-                    )
-                    return redirect(
-                        "detalle_servicio",
-                        circuito=circuito,
-                    )
+            if accion == "siguiente":
+                avanzar_fase(request, servicio)
+                return redirect("detalle_servicio", circuito=circuito)
 
-                obligatorios = [
-                    "nit",
-                    "cliente",
-                    "servicio",
-                    "sede",
-                    "departamento",
-                    "ciudad",
-                    "direccion",
-                    "ancho_banda",
-                    "tecnologia",
-                    "proveedor",
-                ]
-
-                datos = {
-                    campo: request.POST.get(campo, "").strip()
-                    for campo in obligatorios
-                }
-
-                if any(not valor for valor in datos.values()):
-                    messages.error(
-                        request,
-                        "Completa todos los campos obligatorios antes de guardar.",
-                    )
-                    return redirect(
-                        "detalle_servicio",
-                        circuito=circuito,
-                    )
-
-                fecha_texto = request.POST.get(
-                    "fecha_viabilidad", ""
-                ).strip()
-                fecha = parse_date(fecha_texto) if fecha_texto else None
-
-                if fecha_texto and fecha is None:
-                    messages.error(
-                        request,
-                        "La fecha de Viabilidad no tiene un formato válido.",
-                    )
-                    return redirect(
-                        "detalle_servicio",
-                        circuito=circuito,
-                    )
-
-                for campo, valor in datos.items():
-                    setattr(viabilidad, campo, valor)
-
-                viabilidad.contratista = request.POST.get(
-                    "contratista", ""
-                ).strip()
-                viabilidad.fecha_viabilidad = fecha
-                viabilidad.save()
-
-            elif fase == Servicio.Fase.CONSTRUCCION:
-                construccion, _ = Construccion.objects.get_or_create(
-                    circuito=servicio,
-                )
-
-                campos_construccion = [
-                    "nodo_a",
-                    "odf_externo",
-                    "posiciones_externas",
-                    "nodo_b",
-                    "odf_interno",
-                    "posiciones_internas",
-                ]
-
-                for campo in campos_construccion:
-                    setattr(
-                        construccion,
-                        campo,
-                        request.POST.get(campo, "").strip(),
-                    )
-
-                fecha_texto = request.POST.get(
-                    "fecha_construccion", ""
-                ).strip()
-                fecha = parse_date(fecha_texto) if fecha_texto else None
-
-                if fecha_texto and fecha is None:
-                    messages.error(
-                        request,
-                        "La fecha de Construcción no tiene un formato válido.",
-                    )
-                    return redirect(
-                        "detalle_servicio",
-                        circuito=circuito,
-                    )
-
-                construccion.fecha_construccion = fecha
-                construccion.save()
-
+            guardado = False
+            if servicio.fase_actual == Servicio.Fase.VIABILIDAD:
+                guardado = guardar_viabilidad(request, servicio)
+            elif servicio.fase_actual == Servicio.Fase.CONSTRUCCION:
+                guardado = guardar_construccion(request, servicio)
+            elif servicio.fase_actual == Servicio.Fase.EQUIPOS:
+                guardado = guardar_equipos(request, servicio)
+            elif servicio.fase_actual == Servicio.Fase.MIGRACION:
+                guardado = guardar_migracion(request, servicio)
+            elif servicio.fase_actual == Servicio.Fase.ENTREGA:
+                guardado = guardar_entrega(request, servicio)
             else:
                 messages.error(
                     request,
-                    "Esta fase todavía no tiene habilitado el guardado.",
-                )
-                return redirect(
-                    "detalle_servicio",
-                    circuito=circuito,
+                    "El servicio ya está finalizado y no admite cambios.",
                 )
 
-        messages.success(
-            request,
-            "Los cambios se guardaron correctamente.",
-        )
-        return redirect(
-            "detalle_servicio",
-            circuito=circuito,
-        )
+        if guardado:
+            messages.success(request, "Los cambios se guardaron correctamente.")
 
-    # Consulta del servicio.
-    servicio = get_object_or_404(
-        Servicio.objects.select_related(
-            "viabilidad",
-            "construccion",
-            "equipos",
-        ),
-        circuito=circuito,
-    )
+        return redirect("detalle_servicio", circuito=circuito)
 
-    # Garantizar que la fase activa tenga su registro de Construcción.
-    if servicio.fase_actual == Servicio.Fase.CONSTRUCCION:
-        Construccion.objects.get_or_create(circuito=servicio)
-        servicio = get_object_or_404(
-            Servicio.objects.select_related(
-                "viabilidad",
-                "construccion",
-                "equipos",
-            ),
-            circuito=circuito,
-        )
+    servicio = obtener_servicio(circuito)
 
+    # Crear el registro de la fase activa únicamente para servicios activos.
+    if servicio.estado_servicio == Servicio.Estado.ACTIVO:
+        if servicio.fase_actual == Servicio.Fase.CONSTRUCCION:
+            Construccion.objects.get_or_create(circuito=servicio)
+        elif servicio.fase_actual == Servicio.Fase.EQUIPOS:
+            Equipos.objects.get_or_create(circuito=servicio)
+        elif servicio.fase_actual == Servicio.Fase.MIGRACION:
+            Migracion.objects.get_or_create(circuito=servicio)
+        elif servicio.fase_actual == Servicio.Fase.ENTREGA:
+            Entrega.objects.get_or_create(circuito=servicio)
+
+    servicio = obtener_servicio(circuito)
     return render(
         request,
         "gestion_servicios/detalle.html",

@@ -1,48 +1,48 @@
 
+from django.conf import settings
 from django.contrib.auth.models import AbstractUser
 from django.core.validators import MinValueValidator, MaxValueValidator
 from django.db import models
-from django.conf import settings
 
 
 class Usuario(AbstractUser):
     id_usuario = models.CharField(
         max_length=20,
         primary_key=True,
-        verbose_name="Cédula"
+        verbose_name="Cédula",
     )
 
     username = models.CharField(
         max_length=150,
         unique=True,
         db_column="usuario",
-        verbose_name="Usuario"
+        verbose_name="Usuario",
     )
 
     first_name = models.CharField(
         max_length=150,
         blank=True,
         db_column="nombre",
-        verbose_name="Nombre"
+        verbose_name="Nombre",
     )
 
     last_name = models.CharField(
         max_length=150,
         blank=True,
         db_column="apellido",
-        verbose_name="Apellido"
+        verbose_name="Apellido",
     )
 
     email = models.EmailField(
         blank=True,
         db_column="correo",
-        verbose_name="Correo electrónico"
+        verbose_name="Correo electrónico",
     )
 
     area = models.CharField(
         max_length=100,
         blank=True,
-        verbose_name="Área"
+        verbose_name="Área",
     )
 
     class TipoUsuario(models.TextChoices):
@@ -54,7 +54,7 @@ class Usuario(AbstractUser):
         max_length=20,
         choices=TipoUsuario.choices,
         default=TipoUsuario.CLIENTE,
-        verbose_name="Tipo de usuario"
+        verbose_name="Tipo de usuario",
     )
 
     class Meta:
@@ -84,50 +84,43 @@ class Servicio(models.Model):
     circuito = models.CharField(
         max_length=100,
         primary_key=True,
-        verbose_name="Circuito"
+        verbose_name="Circuito",
     )
 
     fase_actual = models.CharField(
         max_length=20,
         choices=Fase.choices,
-        default=Fase.VIABILIDAD
+        default=Fase.VIABILIDAD,
     )
 
     porcentaje_avance = models.PositiveSmallIntegerField(
         default=0,
         validators=[
             MinValueValidator(0),
-            MaxValueValidator(100)
-        ]
+            MaxValueValidator(100),
+        ],
     )
 
     estado_servicio = models.CharField(
         max_length=15,
         choices=Estado.choices,
-        default=Estado.ACTIVO
+        default=Estado.ACTIVO,
     )
 
     fecha_cancelacion = models.DateTimeField(
         null=True,
-        blank=True
+        blank=True,
     )
 
-    motivo_cancelacion = models.TextField(
-        blank=True
-    )
+    motivo_cancelacion = models.TextField(blank=True)
 
     fecha_finalizacion = models.DateTimeField(
         null=True,
-        blank=True
+        blank=True,
     )
 
-    fecha_creacion = models.DateTimeField(
-        auto_now_add=True
-    )
-
-    fecha_actualizacion = models.DateTimeField(
-        auto_now=True
-    )
+    fecha_creacion = models.DateTimeField(auto_now_add=True)
+    fecha_actualizacion = models.DateTimeField(auto_now=True)
 
     class Meta:
         db_table = "servicio"
@@ -138,14 +131,13 @@ class Servicio(models.Model):
         return self.circuito
 
 
-
 class Viabilidad(models.Model):
     circuito = models.OneToOneField(
         Servicio,
         on_delete=models.CASCADE,
         primary_key=True,
         db_column="circuito",
-        related_name="viabilidad"
+        related_name="viabilidad",
     )
 
     nit = models.CharField(max_length=30)
@@ -162,7 +154,7 @@ class Viabilidad(models.Model):
 
     fecha_viabilidad = models.DateField(
         null=True,
-        blank=True
+        blank=True,
     )
 
     class Meta:
@@ -180,7 +172,7 @@ class Construccion(models.Model):
         on_delete=models.CASCADE,
         primary_key=True,
         db_column="circuito",
-        related_name="construccion"
+        related_name="construccion",
     )
 
     nodo_a = models.CharField(max_length=100, blank=True)
@@ -193,7 +185,7 @@ class Construccion(models.Model):
 
     fecha_construccion = models.DateField(
         null=True,
-        blank=True
+        blank=True,
     )
 
     class Meta:
@@ -211,10 +203,10 @@ class Equipos(models.Model):
         on_delete=models.CASCADE,
         primary_key=True,
         db_column="circuito",
-        related_name="equipos"
+        related_name="equipos",
     )
 
-    # Capa 2: acceso y conectividad
+    # CAPA 2: acceso y conectividad
     olt = models.CharField(max_length=100, blank=True)
     ip_olt = models.CharField(max_length=45, blank=True)
     puerto_olt = models.CharField(max_length=100, blank=True)
@@ -225,7 +217,7 @@ class Equipos(models.Model):
     idu = models.CharField(max_length=100, blank=True)
     odu = models.CharField(max_length=100, blank=True)
 
-    # Capa 3: direccionamiento y red
+    # CAPA 3: direccionamiento y red
     vprn = models.CharField(max_length=100, blank=True)
     nombre_pe = models.CharField(max_length=100, blank=True)
     ip_pe = models.CharField(max_length=45, blank=True)
@@ -254,7 +246,7 @@ class Migracion(models.Model):
         on_delete=models.CASCADE,
         primary_key=True,
         db_column="circuito",
-        related_name="migracion"
+        related_name="migracion",
     )
 
     implantador = models.CharField(max_length=150, blank=True)
@@ -268,7 +260,7 @@ class Migracion(models.Model):
 
     fecha_migracion = models.DateField(
         null=True,
-        blank=True
+        blank=True,
     )
 
     class Meta:
@@ -286,23 +278,30 @@ class Entrega(models.Model):
         on_delete=models.CASCADE,
         primary_key=True,
         db_column="circuito",
-        related_name="entrega"
+        related_name="entrega",
     )
 
     cliente_remoto = models.CharField(
         max_length=200,
-        blank=True
+        blank=True,
+        verbose_name="Nombre del contacto remoto",
     )
 
     cliente_sitio = models.CharField(
         max_length=200,
-        blank=True
+        blank=True,
+        verbose_name="Nombre de la persona en sitio",
     )
 
     cedula_cliente_sitio = models.CharField(
         max_length=20,
-        blank=True
+        blank=True,
+        verbose_name="Cédula de la persona en sitio",
     )
+
+    # No se agrega telefono_cliente_sitio.
+    # El recordatorio de contacto está en los formularios
+    # de actualización de Viabilidad y Construcción.
 
     class Meta:
         db_table = "entrega"
@@ -312,7 +311,7 @@ class Entrega(models.Model):
     def __str__(self):
         return str(self.circuito_id)
 
-    
+
 class ActualizacionViabilidad(models.Model):
 
     class TipoActualizacion(models.TextChoices):
@@ -330,34 +329,34 @@ class ActualizacionViabilidad(models.Model):
         INTERNA = "INTERNA", "Uso interno"
 
     id_actualizacion_viabilidad = models.BigAutoField(
-        primary_key=True
+        primary_key=True,
     )
 
     circuito = models.ForeignKey(
         Servicio,
         on_delete=models.CASCADE,
         db_column="circuito",
-        related_name="actualizaciones_viabilidad"
+        related_name="actualizaciones_viabilidad",
     )
 
     usuario = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.PROTECT,
         db_column="id_usuario",
-        related_name="actualizaciones_viabilidad"
+        related_name="actualizaciones_viabilidad",
     )
 
     fecha_hora = models.DateTimeField(auto_now_add=True)
 
     tipo_actualizacion = models.CharField(
         max_length=20,
-        choices=TipoActualizacion.choices
+        choices=TipoActualizacion.choices,
     )
 
     estado_actividad = models.CharField(
         max_length=20,
         choices=EstadoActividad.choices,
-        default=EstadoActividad.PENDIENTE
+        default=EstadoActividad.PENDIENTE,
     )
 
     descripcion = models.TextField()
@@ -368,7 +367,7 @@ class ActualizacionViabilidad(models.Model):
     visibilidad = models.CharField(
         max_length=10,
         choices=Visibilidad.choices,
-        default=Visibilidad.INTERNA
+        default=Visibilidad.INTERNA,
     )
 
     class Meta:
@@ -398,34 +397,34 @@ class ActualizacionConstruccion(models.Model):
         INTERNA = "INTERNA", "Uso interno"
 
     id_actualizacion_construccion = models.BigAutoField(
-        primary_key=True
+        primary_key=True,
     )
 
     circuito = models.ForeignKey(
         Servicio,
         on_delete=models.CASCADE,
         db_column="circuito",
-        related_name="actualizaciones_construccion"
+        related_name="actualizaciones_construccion",
     )
 
     usuario = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.PROTECT,
         db_column="id_usuario",
-        related_name="actualizaciones_construccion"
+        related_name="actualizaciones_construccion",
     )
 
     fecha_hora = models.DateTimeField(auto_now_add=True)
 
     tipo_actualizacion = models.CharField(
         max_length=20,
-        choices=TipoActualizacion.choices
+        choices=TipoActualizacion.choices,
     )
 
     estado_actividad = models.CharField(
         max_length=20,
         choices=EstadoActividad.choices,
-        default=EstadoActividad.PENDIENTE
+        default=EstadoActividad.PENDIENTE,
     )
 
     descripcion = models.TextField()
@@ -436,7 +435,7 @@ class ActualizacionConstruccion(models.Model):
     visibilidad = models.CharField(
         max_length=10,
         choices=Visibilidad.choices,
-        default=Visibilidad.INTERNA
+        default=Visibilidad.INTERNA,
     )
 
     class Meta:
@@ -447,4 +446,3 @@ class ActualizacionConstruccion(models.Model):
 
     def __str__(self):
         return f"{self.circuito_id} - {self.fecha_hora}"
-

@@ -1,3 +1,4 @@
+
 {% load static %}
 <!DOCTYPE html>
 <html lang="es">
@@ -8,7 +9,83 @@
 
     <title>Seguimiento servicio | COLTIG</title>
 
-    <link rel="stylesheet" href="{% static 'css/seguimiento.css' %}?v=2">
+    <link rel="stylesheet" href="{% static 'css/seguimiento.css' %}?v=3">
+    <style>
+        /* La tabla conserva el ancho del contenido y no deforma el diseño
+           cuando se registran más circuitos o hay textos extensos. */
+        .table-scroll {
+            width: 100%;
+            max-width: 100%;
+            max-height: 65vh;
+            overflow: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .services-table {
+            width: 100%;
+            min-width: 900px;
+            table-layout: fixed;
+            border-collapse: collapse;
+        }
+
+        .services-table th,
+        .services-table td {
+            box-sizing: border-box;
+            overflow-wrap: anywhere;
+            word-break: normal;
+        }
+
+        .services-table thead th {
+            position: sticky;
+            top: 0;
+            z-index: 2;
+            background: #fff;
+        }
+
+        .services-table th:nth-child(1),
+        .services-table td:nth-child(1) { width: 16%; }
+
+        .services-table th:nth-child(2),
+        .services-table td:nth-child(2) { width: 20%; }
+
+        .services-table th:nth-child(3),
+        .services-table td:nth-child(3) { width: 17%; }
+
+        .services-table th:nth-child(4),
+        .services-table td:nth-child(4) { width: 14%; }
+
+        .services-table th:nth-child(5),
+        .services-table td:nth-child(5) { width: 12%; }
+
+        .services-table th:nth-child(6),
+        .services-table td:nth-child(6) { width: 11%; }
+
+        .services-table th:nth-child(7),
+        .services-table td:nth-child(7) { width: 10%; }
+
+        .services-table .circuit-cell {
+            overflow-wrap: anywhere;
+            word-break: break-word;
+        }
+
+        .phase-label.phase-cancelado,
+        .status-badge.status-cancelado {
+            display: inline-block;
+            padding: 5px 10px;
+            color: #991b1b;
+            background: #fee2e2;
+            border: 1px solid #fecaca;
+            border-radius: 999px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        @media (max-width: 700px) {
+            .table-scroll {
+                max-height: 60vh;
+            }
+        }
+    </style>
     <script src="{% static 'js/seguimiento.js' %}" defer></script>
 </head>
 
@@ -65,14 +142,13 @@
                 <!-- PERFIL DE USUARIO -->
                 <div class="profile-menu-container">
 
-                    <button
-                        type="button"
-                        class="profile-button"
-                        id="profile-button"
-                        title="Menú de usuario"
-                        aria-label="Abrir menú de usuario"
-                        aria-expanded="false"
-                        aria-controls="profile-dropdown">
+                    <button type="button"
+                            class="profile-button"
+                            id="profile-button"
+                            title="Menú de usuario"
+                            aria-label="Abrir menú de usuario"
+                            aria-expanded="false"
+                            aria-controls="profile-dropdown">
 
                         <svg viewBox="0 0 24 24"
                              aria-hidden="true"
@@ -139,6 +215,7 @@
                                     <option value="MIGRACION">Migración</option>
                                     <option value="ENTREGA">Entrega</option>
                                     <option value="FINALIZADO">Finalizado</option>
+                                    <option value="CANCELADO">Cancelado</option>
                                 </select>
                             </label>
 
@@ -148,11 +225,10 @@
                                     Buscar servicios
                                 </span>
 
-                                <input
-                                    type="search"
-                                    id="buscar-servicio"
-                                    placeholder="Buscar circuito o cliente..."
-                                    autocomplete="off">
+                                <input type="search"
+                                       id="buscar-servicio"
+                                       placeholder="Buscar circuito o cliente..."
+                                       autocomplete="off">
                             </label>
 
                         </div>
@@ -187,7 +263,7 @@
 
                                 <tr
                                     data-circuito="{{ servicio.circuito }}"
-                                    data-estado="{{ servicio.fase_actual }}"
+                                    data-estado="{% if servicio.estado_servicio == 'CANCELADO' %}CANCELADO{% else %}{{ servicio.fase_actual }}{% endif %}"
                                     data-busqueda="{{ servicio.circuito }} {{ servicio.viabilidad.cliente|default:'' }} {{ servicio.viabilidad.sede|default:'' }}">
 
                                     <!-- CIRCUITO -->
@@ -207,9 +283,13 @@
 
                                     <!-- FASE ACTUAL -->
                                     <td>
-                                        <span class="phase-label">
-                                            {{ servicio.get_fase_actual_display }}
-                                        </span>
+                                        {% if servicio.estado_servicio == "CANCELADO" %}
+                                            <span class="phase-label phase-cancelado">CANCELADO</span>
+                                        {% else %}
+                                            <span class="phase-label">
+                                                {{ servicio.get_fase_actual_display }}
+                                            </span>
+                                        {% endif %}
                                     </td>
 
                                     <!-- AVANCE -->
@@ -217,28 +297,37 @@
                                         <div class="progress-cell">
 
                                             <div class="progress-track">
-                                                <span style="width: {{ servicio.porcentaje_avance|default:0 }}%"></span>
+                                                <span style="width: {% if servicio.estado_servicio == 'INACTIVO' or servicio.estado_servicio == 'CANCELADO' %}0{% else %}{{ servicio.porcentaje_avance|default:0 }}{% endif %}%"></span>
                                             </div>
 
                                             <small>
-                                                {{ servicio.porcentaje_avance|default:0 }}%
+                                                {% if servicio.estado_servicio == "INACTIVO" or servicio.estado_servicio == "CANCELADO" %}
+                                                    0%
+                                                {% else %}
+                                                    {{ servicio.porcentaje_avance|default:0 }}%
+                                                {% endif %}
                                             </small>
 
                                         </div>
                                     </td>
 
-                                    <!-- ESTADO: ETAPA ACTUAL REGISTRADA -->
+                                    <!-- ESTADO OPERATIVO DEL SERVICIO -->
                                     <td>
-                                        <span class="status-badge status-{{ servicio.fase_actual|lower }}">
-                                            {{ servicio.get_fase_actual_display }}
-                                        </span>
+                                        {% if servicio.estado_servicio == "CANCELADO" or servicio.estado_servicio == "INACTIVO" %}
+                                            <span class="status-badge status-inactivo">
+                                                INACTIVO
+                                            </span>
+                                        {% else %}
+                                            <span class="status-badge status-activo">
+                                                ACTIVO
+                                            </span>
+                                        {% endif %}
                                     </td>
 
                                     <!-- ACCIÓN: ABRIR DETALLE DEL CIRCUITO -->
                                     <td>
-                                        <a
-                                            href="{% url 'detalle_servicio' servicio.circuito %}"
-                                            class="button-detail">
+                                        <a href="{% url 'detalle_servicio' servicio.circuito %}"
+                                           class="button-detail">
                                             Ver
                                         </a>
                                     </td>
@@ -252,10 +341,9 @@
 
                                         <div class="empty-state">
 
-                                            <img
-                                                src="https://cdn-icons-png.flaticon.com/512/864/864685.png"
-                                                alt=""
-                                                class="empty-icon">
+                                            <img src="https://cdn-icons-png.flaticon.com/512/864/864685.png"
+                                                 alt=""
+                                                 class="empty-icon">
 
                                             <h3>No hay servicios registrados</h3>
 
@@ -300,4 +388,5 @@
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 </body>
+
 </html>
