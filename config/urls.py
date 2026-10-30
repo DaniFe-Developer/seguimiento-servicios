@@ -13,6 +13,8 @@ from servicios.views import (
     guardar_actualizacion_construccion,
     listar_actualizaciones_construccion,
     detalle_servicio_view,
+    cmdb_view,
+    exportar_cmdb_excel,
 )
 
 
@@ -110,5 +112,18 @@ urlpatterns = [
         "servicios/<str:circuito>/construccion/historial/",
         listar_actualizaciones_construccion,
         name="listar_actualizaciones_construccion",
+    ),
+
+    # CMDB
+    path(
+        "cmdb/",
+        cmdb_view,
+        name="cmdb",
+    ),
+
+    path(
+        "cmdb/exportar/",
+        exportar_cmdb_excel,
+        name="exportar_cmdb_excel",
     ),
 ]

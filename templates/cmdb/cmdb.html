@@ -1,0 +1,360 @@
+
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>CMDB | COLTIG</title>
+
+    <!-- Reutilizamos el CSS de seguimiento -->
+    <link rel="stylesheet" href="{% static 'css/seguimiento.css' %}?v=2">
+</head>
+
+<body>
+
+    <div class="app-layout">
+
+        <!-- MENÚ LATERAL -->
+        <aside class="sidebar">
+
+            <a href="{% url 'dashboard' %}" class="brand">
+                <img src="{% static 'img/logo.png' %}" alt="Logo COLTIG">
+                <span>COLTIG</span>
+            </a>
+
+            <nav class="navigation" aria-label="Menú principal">
+
+                <a href="{% url 'seguimiento' %}" class="nav-link">
+                    <img
+                        src="https://cdn-icons-png.flaticon.com/512/3313/3313788.png"
+                        alt=""
+                        class="nav-icon">
+                    <span>Seguimiento</span>
+                </a>
+
+                <a href="{% url 'cmdb' %}" class="nav-link active">
+                    <img
+                        src="https://cdn-icons-png.flaticon.com/512/4505/4505756.png"
+                        alt=""
+                        class="nav-icon">
+                    <span>CMDB</span>
+                </a>
+
+                <a href="#" class="nav-link">
+                    <img
+                        src="https://cdn-icons-png.flaticon.com/512/3330/33308.png"
+                        alt=""
+                        class="nav-icon">
+                    <span>Usuarios</span>
+                </a>
+
+            </nav>
+
+            <div class="sidebar-footer">
+                <span class="status-dot"></span>
+                Sistema COLTIG
+            </div>
+
+        </aside>
+
+        <!-- CONTENIDO PRINCIPAL -->
+        <main class="main-content">
+
+            <!-- BARRA SUPERIOR -->
+            <header class="topbar">
+
+                <div class="breadcrumb">
+                    <span>COLTIG</span>
+                    <span class="breadcrumb-separator">/</span>
+                    <strong>CMDB</strong>
+                </div>
+
+                <!-- PERFIL -->
+                <div class="profile-menu-container">
+
+                    <button
+                        type="button"
+                        class="profile-button"
+                        id="profile-button"
+                        title="Menú de usuario"
+                        aria-label="Abrir menú de usuario"
+                        aria-expanded="false"
+                        aria-controls="profile-dropdown">
+
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <circle cx="12" cy="8" r="4"></circle>
+                            <path d="M4 21a8 8 0 0 1 16 0z"></path>
+                        </svg>
+
+                    </button>
+
+                    <div class="profile-dropdown" id="profile-dropdown" hidden>
+
+                        <form method="post" action="{% url 'logout' %}">
+                            {% csrf_token %}
+
+                            <button type="submit" id="logout-button">
+                                Salir
+                            </button>
+                        </form>
+
+                    </div>
+
+                </div>
+
+            </header>
+
+            <!-- SECCIÓN CMDB -->
+            <section class="content">
+
+                <!-- ENCABEZADO -->
+                <div class="page-heading">
+
+                    <div>
+
+                        <p class="eyebrow">GESTIÓN DE CONFIGURACIÓN</p>
+
+                        <h1>Base de datos de configuración - CMDB</h1>
+
+                        <p class="page-description">
+                            Consulta centralizada de los servicios, sus características
+                            técnicas y su estado operativo.
+                        </p>
+
+                    </div>
+
+                    <span class="total-counter">
+                        <strong>{{ servicios|length }}</strong>
+                        servicios
+                    </span>
+
+                </div>
+
+                <!-- TARJETA DE LA TABLA -->
+                <section class="table-card">
+
+                    <!-- HERRAMIENTAS -->
+                    <div class="table-toolbar">
+
+                        <div class="filters">
+
+                            <label class="search-control">
+                                <span class="visually-hidden">
+                                    Buscar servicio
+                                </span>
+
+                                <input
+                                    type="search"
+                                    id="buscar-cmdb"
+                                    placeholder="Buscar circuito, cliente o sede..."
+                                    autocomplete="off">
+                            </label>
+
+                        </div>
+
+                        <a
+                            href="{% url 'exportar_cmdb_excel' %}"
+                            class="button-export">
+
+                            <span aria-hidden="true">↓</span>
+                            Exportar Excel
+
+                        </a>
+
+                    </div>
+
+                    <!-- TABLA CMDB -->
+                    <div class="table-scroll">
+
+                        <table class="services-table">
+
+                            <thead>
+                                <tr>
+                                    <th scope="col">CIRCUITO</th>
+                                    <th scope="col">CLIENTE</th>
+                                    <th scope="col">SEDE</th>
+                                    <th scope="col">SERVICIO</th>
+                                    <th scope="col">TECNOLOGÍA</th>
+                                    <th scope="col">ANCHO DE BANDA</th>
+                                    <th scope="col">IP PÚBLICA</th>
+                                    <th scope="col">FASE</th>
+                                    <th scope="col">ESTADO</th>
+                                    <th scope="col">ACCIÓN</th>
+                                </tr>
+                            </thead>
+
+                            <tbody id="tabla-cmdb">
+
+                                {% for servicio in servicios %}
+
+                                <tr
+                                    data-busqueda="{{ servicio.circuito }} {{ servicio.viabilidad.cliente|default:'' }} {{ servicio.viabilidad.sede|default:'' }}">
+
+                                    <!-- CIRCUITO -->
+                                    <td class="circuit-cell">
+                                        {{ servicio.circuito }}
+                                    </td>
+
+                                    <!-- CLIENTE -->
+                                    <td>
+                                        {{ servicio.viabilidad.cliente|default:"—" }}
+                                    </td>
+
+                                    <!-- SEDE -->
+                                    <td>
+                                        {{ servicio.viabilidad.sede|default:"—" }}
+                                    </td>
+
+                                    <!-- SERVICIO -->
+                                    <td>
+                                        {{ servicio.viabilidad.servicio|default:"—" }}
+                                    </td>
+
+                                    <!-- TECNOLOGÍA -->
+                                    <td>
+                                        {{ servicio.viabilidad.tecnologia|default:"—" }}
+                                    </td>
+
+                                    <!-- ANCHO DE BANDA -->
+                                    <td>
+                                        {{ servicio.viabilidad.ancho_banda|default:"—" }}
+                                    </td>
+
+                                    <!-- IP PÚBLICA -->
+                                    <td>
+                                        {% if servicio.equipos %}
+                                            {{ servicio.equipos.ip_publica|default:"—" }}
+                                        {% else %}
+                                            —
+                                        {% endif %}
+                                    </td>
+
+                                    <!-- FASE -->
+                                    <td>
+                                        <span class="phase-label">
+                                            {% if servicio.estado_servicio == "CANCELADO" %}
+                                                CANCELADO
+                                            {% else %}
+                                                {{ servicio.get_fase_actual_display }}
+                                            {% endif %}
+                                        </span>
+                                    </td>
+
+                                    <!-- ESTADO OPERATIVO -->
+                                    <td>
+                                        {% if servicio.estado_servicio == "ACTIVO" %}
+                                            <span class="status-badge status-activo">
+                                                ACTIVO
+                                            </span>
+                                        {% elif servicio.estado_servicio == "CANCELADO" %}
+                                            <span class="status-badge status-cancelado">
+                                                INACTIVO
+                                            </span>
+                                        {% else %}
+                                            <span class="status-badge">
+                                                INACTIVO
+                                            </span>
+                                        {% endif %}
+                                    </td>
+
+                                    <!-- ACCIÓN -->
+                                    <td>
+                                        <a
+                                            href="{% url 'detalle_servicio' servicio.circuito %}"
+                                            class="button-detail">
+                                            Ver
+                                        </a>
+                                    </td>
+
+                                </tr>
+
+                                {% empty %}
+
+                                <tr>
+                                    <td colspan="10">
+
+                                        <div class="empty-state">
+
+                                            <h3>No hay servicios registrados</h3>
+
+                                            <p>
+                                                Cuando se registren servicios,
+                                                aparecerán en esta CMDB.
+                                            </p>
+
+                                        </div>
+
+                                    </td>
+                                </tr>
+
+                                {% endfor %}
+
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+                    <!-- PIE DE TABLA -->
+                    <footer class="table-footer">
+
+                        <span id="texto-resultados">
+                            {{ servicios|length }} servicios encontrados
+                        </span>
+
+                        <span class="table-footer-note">
+                            COLTIG · CMDB dinámica
+                        </span>
+
+                    </footer>
+
+                </section>
+
+            </section>
+
+        </main>
+
+    </div>
+
+    <!-- BÚSQUEDA DE REGISTROS -->
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+
+            const buscador = document.getElementById("buscar-cmdb");
+            const filas = document.querySelectorAll("#tabla-cmdb tr[data-busqueda]");
+            const contador = document.getElementById("texto-resultados");
+
+            if (!buscador) return;
+
+            buscador.addEventListener("input", function () {
+
+                const texto = this.value.toLowerCase().trim();
+                let visibles = 0;
+
+                filas.forEach(function (fila) {
+
+                    const contenido = fila.dataset.busqueda.toLowerCase();
+                    const coincide = contenido.includes(texto);
+
+                    fila.style.display = coincide ? "" : "none";
+
+                    if (coincide) {
+                        visibles++;
+                    }
+
+                });
+
+                if (contador) {
+                    contador.textContent = visibles + " servicios encontrados";
+                }
+
+            });
+
+        });
+    </script>
+
+</body>
+</html>

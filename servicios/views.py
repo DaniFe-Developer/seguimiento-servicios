@@ -10,6 +10,12 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.dateparse import parse_date
 from django.views.decorators.http import require_GET, require_POST, require_http_methods
+from io import BytesIO
+
+from django.http import HttpResponse, JsonResponse
+
+from openpyxl import Workbook
+from openpyxl.styles import Font, PatternFill, Alignment
 
 from .models import (
     Servicio,
@@ -852,3 +858,166 @@ def detalle_servicio_view(request, circuito):
         "gestion_servicios/detalle.html",
         {"servicio": servicio},
     )
+
+
+# =========================================================
+# CMDB - CONSULTA DE CONFIGURACIÓN
+# =========================================================
+
+@login_required
+def cmdb_view(request):
+
+    if not confidencialidad_confirmada(request):
+        return redirect("dashboard")
+
+    servicios = (
+        Servicio.objects
+        .select_related(
+            "viabilidad",
+            "equipos",
+        )
+        .order_by("circuito")
+    )
+
+    return render(
+        request,
+        "cmdb/cmdb.html",
+        {
+            "servicios": servicios,
+        },
+    )
+
+
+# =========================================================
+# CMDB - EXPORTAR EXCEL
+# =========================================================
+
+@login_required
+def exportar_cmdb_excel(request):
+
+    if not confidencialidad_confirmada(request):
+        return redirect("dashboard")
+
+    servicios = (
+        Servicio.objects
+        .select_related(
+            "viabilidad",
+            "equipos",
+        )
+        .order_by("circuito")
+    )
+
+    libro = Workbook()
+    hoja = libro.active
+    hoja.title = "CMDB COLTIG"
+
+    encabezados = [
+        "Circuito",
+        "Cliente",
+        "Sede",
+        "Servicio",
+        "Tecnología",
+        "Ancho de banda",
+        "IP pública",
+        "Fase",
+        "Estado",
+    ]
+
+    hoja.append(encabezados)
+
+    # Formato de encabezados
+    for celda in hoja[1]:
+        celda.font = Font(
+            bold=True,
+            color="FFFFFF",
+        )
+
+        celda.fill = PatternFill(
+            fill_type="solid",
+            fgColor="17365D",
+        )
+
+        celda.alignment = Alignment(
+            horizontal="center",
+            vertical="center",
+        )
+
+    # Registrar información de los servicios
+    for servicio in servicios:
+
+        try:
+            viabilidad = servicio.viabilidad
+        except Viabilidad.DoesNotExist:
+            viabilidad = None
+
+        try:
+            equipos = servicio.equipos
+        except Equipos.DoesNotExist:
+            equipos = None
+
+        # Determinar fase y estado
+        if servicio.estado_servicio == Servicio.Estado.CANCELADO:
+
+            fase = "CANCELADO"
+            estado = "INACTIVO"
+
+        else:
+
+            fase = servicio.get_fase_actual_display()
+
+            estado = (
+                "ACTIVO"
+                if servicio.estado_servicio == Servicio.Estado.ACTIVO
+                else "INACTIVO"
+            )
+
+        hoja.append([
+            servicio.circuito,
+            viabilidad.cliente if viabilidad else "",
+            viabilidad.sede if viabilidad else "",
+            viabilidad.servicio if viabilidad else "",
+            viabilidad.tecnologia if viabilidad else "",
+            viabilidad.ancho_banda if viabilidad else "",
+            equipos.ip_publica if equipos else "",
+            fase,
+            estado,
+        ])
+
+    # Ajustar ancho de columnas
+    anchos = {
+        "A": 22,
+        "B": 30,
+        "C": 25,
+        "D": 25,
+        "E": 18,
+        "F": 20,
+        "G": 22,
+        "H": 20,
+        "I": 18,
+    }
+
+    for columna, ancho in anchos.items():
+        hoja.column_dimensions[columna].width = ancho
+
+    # Configuración de la hoja
+    hoja.freeze_panes = "A2"
+    hoja.auto_filter.ref = hoja.dimensions
+
+    # Generar archivo Excel
+    archivo = BytesIO()
+    libro.save(archivo)
+    archivo.seek(0)
+
+    respuesta = HttpResponse(
+        archivo.getvalue(),
+        content_type=(
+            "application/vnd.openxmlformats-officedocument."
+            "spreadsheetml.sheet"
+        ),
+    )
+
+    respuesta["Content-Disposition"] = (
+        'attachment; filename="CMDB_COLTIG.xlsx"'
+    )
+
+    return respuesta
