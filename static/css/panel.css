@@ -40,6 +40,9 @@ button {
     font: inherit;
 }
 
+/* ==============================
+   BARRA SUPERIOR
+============================== */
 
 .topbar {
     height: 43px;
@@ -67,6 +70,14 @@ button {
     object-fit: contain;
 }
 
+/* ==============================
+   PERFIL DE USUARIO
+============================== */
+
+.profile-menu-container {
+    position: relative;
+}
+
 .profile-icon {
     display: flex;
     align-items: center;
@@ -74,9 +85,21 @@ button {
     width: 25px;
     height: 25px;
     overflow: hidden;
+    border: none;
     border-radius: 50%;
     background: #5A6684;
     color: #FFFFFF;
+    cursor: pointer;
+    transition: background-color 0.2s ease, transform 0.2s ease;
+}
+
+.profile-icon:hover {
+    background: var(--coltig-azul);
+    transform: scale(1.08);
+}
+
+.profile-icon:active {
+    transform: scale(0.95);
 }
 
 .profile-icon svg {
@@ -85,6 +108,62 @@ button {
     fill: currentColor;
 }
 
+.profile-icon:focus-visible {
+    outline: 2px solid #7895FF;
+    outline-offset: 3px;
+}
+
+/* MENÚ DESPLEGABLE */
+
+.profile-dropdown {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    z-index: 1000;
+    width: 120px;
+    padding: 6px;
+    background: #FFFFFF;
+    border: 1px solid #DDDDDD;
+    border-radius: 6px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.profile-dropdown[hidden] {
+    display: none;
+}
+
+/* BOTÓN SALIR */
+
+#logout-button {
+    width: 100%;
+    padding: 9px;
+    border: none;
+    border-radius: 4px;
+    background: #FFFFFF;
+    color: #8B0000;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+#logout-button:hover {
+    background: #DC2626;
+    color: #FFFFFF;
+}
+
+#logout-button:active {
+    background: #991B1B;
+    color: #FFFFFF;
+}
+
+#logout-button:focus-visible {
+    outline: 2px solid #7895FF;
+    outline-offset: 2px;
+}
+
+/* ==============================
+   DASHBOARD
+============================== */
 
 .dashboard {
     width: 100%;
@@ -113,6 +192,9 @@ button {
     line-height: 1.6;
 }
 
+/* ==============================
+   MÓDULOS
+============================== */
 
 .modules {
     display: grid;
@@ -177,7 +259,8 @@ button {
     color: #FFFFFF;
     font-size: 8px;
     font-weight: 600;
-    transition: background 0.2s ease;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
 }
 
 .module-button:hover {
@@ -188,6 +271,9 @@ button {
     font-size: 11px;
 }
 
+/* ==============================
+   MODAL DE CONFIDENCIALIDAD
+============================== */
 
 .modal-overlay {
     position: fixed;
@@ -276,6 +362,9 @@ button {
     cursor: wait;
 }
 
+/* ==============================
+   ANIMACIONES
+============================== */
 
 @keyframes modal-entrada {
     from {
@@ -289,6 +378,9 @@ button {
     }
 }
 
+/* ==============================
+   RESPONSIVE
+============================== */
 
 @media (max-width: 600px) {
     .dashboard {
@@ -344,6 +436,10 @@ button {
     }
 }
 
+/* ==============================
+   ACCESIBILIDAD
+============================== */
+
 @media (prefers-reduced-motion: reduce) {
     *,
     *::before,
@@ -354,39 +450,3 @@ button {
 }
 
 
-
-.profile-menu-container {
-    position: relative;
-}
-
-.profile-dropdown {
-    position: absolute;
-    top: calc(100% + 8px);
-    right: 0;
-    z-index: 1000;
-    width: 120px;
-    padding: 6px;
-    background: #ffffff;
-    border: 1px solid #dddddd;
-    border-radius: 6px;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-}
-
-.profile-dropdown[hidden] {
-    display: none;
-}
-
-#logout-button {
-    width: 100%;
-    padding: 9px;
-    border: none;
-    border-radius: 4px;
-    background: #ffffff;
-    color: #8B0000;
-    text-align: left;
-    cursor: pointer;
-}
-
-#logout-button:hover {
-    background: #f2f2f2;
-}

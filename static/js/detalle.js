@@ -12,6 +12,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     inicializarMenuPerfil();
     inicializarNavegacion();
+    inicializarNotificacionServidor();
     inicializarFases(detalle);
     inicializarFormulario(detalle);
 
@@ -68,6 +69,21 @@ function mostrarMensaje(mensaje) {
         toast.classList.remove("visible");
         mostrarMensaje.temporizador = null;
     }, 3500);
+}
+
+
+function inicializarNotificacionServidor() {
+    const toast = document.getElementById("toast");
+    if (!toast || !toast.textContent.trim()) return;
+
+    toast.classList.add("visible");
+    if (inicializarNotificacionServidor.temporizador) {
+        window.clearTimeout(inicializarNotificacionServidor.temporizador);
+    }
+    inicializarNotificacionServidor.temporizador = window.setTimeout(() => {
+        toast.classList.remove("visible");
+        inicializarNotificacionServidor.temporizador = null;
+    }, 4500);
 }
 
 function obtenerCSRF(formulario) {
@@ -502,9 +518,9 @@ function inicializarFases(detalle) {
             return;
         }
 
-        // Validar solo los campos de la fase visible.
-        // Los campos ocultos de otras fases no deben bloquear el guardado.
-        if (accion !== "siguiente") {
+        // Validar los campos de la fase visible tanto al guardar como al avanzar.
+        // Los campos ocultos de otras fases no deben bloquear el formulario.
+        {
             const panelActivo = paneles.find(
                 (panel) =>
                     normalizarCodigoFase(panel.dataset.phasePanel) ===

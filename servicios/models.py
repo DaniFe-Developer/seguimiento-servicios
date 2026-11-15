@@ -46,9 +46,10 @@ class Usuario(AbstractUser):
     )
 
     class TipoUsuario(models.TextChoices):
-        ADMINISTRADOR = "ADMINISTRADOR", "Administrador"
-        SOPORTE = "SOPORTE", "Soporte"
-        CLIENTE = "CLIENTE", "Cliente"
+        ADMINISTRADOR = "0", "Administrador"
+        PROJECT_MANAGER = "1", "Project Manager"
+        SOPORTE = "2", "Soporte"
+        CLIENTE = "3", "Cliente"
 
     tipo_usuario = models.CharField(
         max_length=20,

@@ -1,8 +1,8 @@
 
 /* =========================================================
-   COLTIG — Seguimiento y gestión de servicios
-   Archivo: static/js/seguimiento.js
-   ========================================================= */
+COLTIG — Seguimiento y gestión de servicios
+Archivo: static/js/seguimiento.js
+========================================================= */
 
 document.addEventListener("DOMContentLoaded", () => {
     inicializarMenuPerfil();
@@ -10,11 +10,45 @@ document.addEventListener("DOMContentLoaded", () => {
     inicializarNavegacion();
     inicializarBotonesDetalle();
     inicializarComentarios();
+    inicializarNit();
+    inicializarUbicaciones();
+    inicializarProveedor();
+    inicializarAnchoBanda();
+
+    // Confirmación de servicio agregado
+    // NOTIFICACIONES DE DJANGO
+    const mensajesDjango = document.querySelectorAll(
+        ".messages-container .message"
+    );
+
+    if (mensajesDjango.length > 0) {
+        mensajesDjango.forEach((mensaje, index) => {
+            const texto = mensaje.textContent.trim();
+
+            if (texto) {
+                setTimeout(() => {
+                    mostrarToast(texto);
+                }, index * 3200);
+            }
+        });
+    } else {
+        // Confirmación de servicio agregado
+        const confirmacion = document.getElementById(
+            "confirmacion-servicio-guardado"
+        );
+
+        if (confirmacion) {
+            mostrarToast(
+                confirmacion.dataset.mensaje ||
+                "Servicio guardado correctamente."
+            );
+        }
+    }
 });
 
 /* =========================================================
-   MENÚ DE PERFIL
-   ========================================================= */
+MENÚ DE PERFIL
+========================================================= */
 
 function inicializarMenuPerfil() {
     const boton = document.getElementById("profile-button");
@@ -32,8 +66,9 @@ function inicializarMenuPerfil() {
         event.preventDefault();
         event.stopPropagation();
 
-        menu.hidden = !menu.hidden;
-        boton.setAttribute("aria-expanded", String(!menu.hidden));
+        const abrir = menu.hidden;
+        menu.hidden = !abrir;
+        boton.setAttribute("aria-expanded", String(abrir));
     };
 
     cerrarMenu();
@@ -59,8 +94,8 @@ function inicializarMenuPerfil() {
 }
 
 /* =========================================================
-   FILTROS Y BÚSQUEDA DE SERVICIOS
-   ========================================================= */
+FILTROS Y BÚSQUEDA DE SERVICIOS
+========================================================= */
 
 function inicializarFiltros() {
     const filtroEstado = document.getElementById("filtro-estado");
@@ -106,7 +141,6 @@ function inicializarFiltros() {
                 contenido.includes(busqueda);
 
             const mostrar = coincideEstado && coincideBusqueda;
-
             fila.hidden = !mostrar;
 
             if (mostrar) cantidadVisible++;
@@ -140,7 +174,9 @@ function inicializarFiltros() {
     aplicarFiltros();
 }
 
-/* Normaliza el texto para ignorar mayúsculas y tildes. */
+/* =========================================================
+NORMALIZACIÓN DE TEXTO
+========================================================= */
 
 function normalizarTexto(texto) {
     return String(texto)
@@ -151,8 +187,8 @@ function normalizarTexto(texto) {
 }
 
 /* =========================================================
-   FILA SIN RESULTADOS
-   ========================================================= */
+FILA SIN RESULTADOS
+========================================================= */
 
 function actualizarFilaSinResultados(
     tabla,
@@ -192,8 +228,8 @@ function actualizarFilaSinResultados(
 }
 
 /* =========================================================
-   NAVEGACIÓN DE MÓDULOS PENDIENTES
-   ========================================================= */
+NAVEGACIÓN DE MÓDULOS PENDIENTES
+========================================================= */
 
 function inicializarNavegacion() {
     document.querySelectorAll("[data-placeholder]").forEach((enlace) => {
@@ -208,8 +244,8 @@ function inicializarNavegacion() {
 }
 
 /* =========================================================
-   BOTONES VER DETALLE
-   ========================================================= */
+BOTONES VER DETALLE
+========================================================= */
 
 function inicializarBotonesDetalle() {
     document.querySelectorAll(".button-detail").forEach((boton) => {
@@ -231,8 +267,8 @@ function inicializarBotonesDetalle() {
 }
 
 /* =========================================================
-   COMENTARIOS
-   ========================================================= */
+COMENTARIOS
+========================================================= */
 
 function inicializarComentarios() {
     const comentarios = document.getElementById("comentarios");
@@ -262,8 +298,416 @@ function inicializarComentarios() {
 }
 
 /* =========================================================
-   NOTIFICACIONES
-   ========================================================= */
+NIT AUTOMÁTICO SEGÚN CLIENTE
+========================================================= */
+
+function inicializarNit() {
+    const cliente = document.getElementById("cliente");
+    const nit = document.getElementById("nit");
+
+    if (!cliente || !nit) return;
+
+    function actualizarNit() {
+        const opcion = cliente.options[cliente.selectedIndex];
+        nit.value = opcion ? (opcion.dataset.nit || "") : "";
+    }
+
+    cliente.addEventListener("change", actualizarNit);
+    actualizarNit();
+}
+
+/* =========================================================
+UBICACIÓN: DEPARTAMENTOS Y MUNICIPIOS
+========================================================= */
+
+function inicializarUbicaciones() {
+    const departamentoSelect = document.getElementById("departamento");
+    const ciudadSelect = document.getElementById("ciudad");
+
+    if (!departamentoSelect || !ciudadSelect) return;
+
+    const departamentoInicial = departamentoSelect.value;
+    const ciudadInicial = ciudadSelect.value;
+
+    const URL_MUNICIPIOS =
+        "https://www.datos.gov.co/resource/gdxc-w37w.json?$limit=5000";
+
+    const URL_CENTROS =
+        "https://www.datos.gov.co/resource/xaxy-8nri.json?$limit=10000";
+
+    let municipios = [];
+    let centrosPoblados = [];
+
+    function agregarOpcion(select, texto, valor, selected = false) {
+        const opcion = document.createElement("option");
+        opcion.textContent = texto;
+        opcion.value = valor;
+        opcion.selected = selected;
+        select.appendChild(opcion);
+    }
+
+    function textoLimpio(valor) {
+        return String(valor || "").trim();
+    }
+
+    function cargarCiudades(codigoDepartamento, valorInicial = "") {
+        ciudadSelect.innerHTML = "";
+
+        agregarOpcion(
+            ciudadSelect,
+            "Seleccione ciudad, municipio o pueblo",
+            ""
+        );
+
+        const municipiosDelDepartamento = municipios
+            .filter((item) => item.cod_dpto === codigoDepartamento)
+            .sort((a, b) =>
+                (a.nom_mpio || "").localeCompare(
+                    b.nom_mpio || "",
+                    "es"
+                )
+            );
+
+        municipiosDelDepartamento.forEach((item) => {
+            const nombre = textoLimpio(item.nom_mpio);
+
+            agregarOpcion(
+                ciudadSelect,
+                nombre,
+                nombre,
+                nombre === valorInicial
+            );
+        });
+
+        const centrosDelDepartamento = centrosPoblados
+            .filter(
+                (item) =>
+                    item.codigo_departamento === codigoDepartamento &&
+                    item.tipo_centro_poblado === "CP"
+            )
+            .sort((a, b) => {
+                const municipio = (
+                    a.nombre_municipio || ""
+                ).localeCompare(
+                    b.nombre_municipio || "",
+                    "es"
+                );
+
+                return (
+                    municipio ||
+                    (a.nombre_centro_poblado || "").localeCompare(
+                        b.nombre_centro_poblado || "",
+                        "es"
+                    )
+                );
+            });
+
+        centrosDelDepartamento.forEach((item) => {
+            const centro = textoLimpio(
+                item.nombre_centro_poblado
+            );
+
+            if (!centro) return;
+
+            agregarOpcion(
+                ciudadSelect,
+                centro,
+                centro,
+                centro === valorInicial
+            );
+        });
+
+        ciudadSelect.disabled = false;
+
+        if (
+            valorInicial &&
+            !Array.from(ciudadSelect.options).some(
+                (opcion) => opcion.value === valorInicial
+            )
+        ) {
+            agregarOpcion(
+                ciudadSelect,
+                valorInicial,
+                valorInicial,
+                true
+            );
+        }
+    }
+
+    async function cargarUbicaciones() {
+        try {
+            const [
+                respuestaMunicipios,
+                respuestaCentros
+            ] = await Promise.all([
+                fetch(URL_MUNICIPIOS),
+                fetch(URL_CENTROS)
+            ]);
+
+            if (
+                !respuestaMunicipios.ok ||
+                !respuestaCentros.ok
+            ) {
+                throw new Error(
+                    "No fue posible consultar la información DIVIPOLA."
+                );
+            }
+
+            [
+                municipios,
+                centrosPoblados
+            ] = await Promise.all([
+                respuestaMunicipios.json(),
+                respuestaCentros.json()
+            ]);
+
+            const departamentos = new Map();
+
+            municipios.forEach((item) => {
+                if (item.cod_dpto && item.dpto) {
+                    departamentos.set(
+                        item.cod_dpto,
+                        item.dpto
+                    );
+                }
+            });
+
+            departamentoSelect.innerHTML = "";
+
+            agregarOpcion(
+                departamentoSelect,
+                "Seleccione un departamento",
+                ""
+            );
+
+            Array.from(departamentos.entries())
+                .sort((a, b) =>
+                    a[1].localeCompare(b[1], "es")
+                )
+                .forEach(([codigo, nombre]) => {
+                    agregarOpcion(
+                        departamentoSelect,
+                        nombre,
+                        nombre,
+                        nombre === departamentoInicial
+                    );
+                });
+
+            departamentoSelect.addEventListener(
+                "change",
+                function () {
+                    const seleccionado = Array.from(
+                        departamentos.entries()
+                    ).find(
+                        ([codigo, nombre]) =>
+                            nombre === this.value
+                    );
+
+                    cargarCiudades(
+                        seleccionado ? seleccionado[0] : ""
+                    );
+                }
+            );
+
+            if (departamentoInicial) {
+                const codigoInicial = Array.from(
+                    departamentos.entries()
+                ).find(
+                    ([codigo, nombre]) =>
+                        nombre === departamentoInicial
+                );
+
+                if (codigoInicial) {
+                    departamentoSelect.value =
+                        departamentoInicial;
+
+                    cargarCiudades(
+                        codigoInicial[0],
+                        ciudadInicial
+                    );
+                }
+            } else {
+                ciudadSelect.innerHTML = "";
+
+                agregarOpcion(
+                    ciudadSelect,
+                    "Seleccione primero un departamento",
+                    ""
+                );
+
+                ciudadSelect.disabled = true;
+            }
+
+        } catch (error) {
+            console.error(
+                "Error cargando DIVIPOLA:",
+                error
+            );
+
+            departamentoSelect.innerHTML = "";
+
+            agregarOpcion(
+                departamentoSelect,
+                "No se pudo cargar la lista de departamentos",
+                ""
+            );
+
+            ciudadSelect.innerHTML = "";
+
+            agregarOpcion(
+                ciudadSelect,
+                "No se pudo cargar la lista de municipios",
+                ""
+            );
+
+            ciudadSelect.disabled = true;
+        }
+    }
+
+    cargarUbicaciones();
+}
+
+/* =========================================================
+PROVEEDOR SEGÚN TECNOLOGÍA
+========================================================= */
+
+function inicializarProveedor() {
+    const tecnologiaInput =
+        document.getElementById("tecnologia");
+
+    const proveedorSelect =
+        document.getElementById("proveedor");
+
+    if (!tecnologiaInput || !proveedorSelect) return;
+
+    const proveedoresTerceros = [
+        "MEDIO COMERCIO",
+        "UNET",
+        "MUISCAS",
+        "ISM"
+    ];
+
+    function actualizarProveedor() {
+        const tecnologia = tecnologiaInput.value
+            .trim()
+            .toUpperCase();
+
+        const proveedorActual = proveedorSelect.value;
+
+        if (
+            tecnologia === "FTTH" ||
+            tecnologia === "FO"
+        ) {
+            proveedorSelect.value = "TIGO";
+
+        } else if (tecnologia === "SATELITAL") {
+            proveedorSelect.value = "STARLINK";
+
+        } else if (tecnologia === "FO-TERCEROS") {
+            if (
+                !proveedoresTerceros.includes(proveedorActual) &&
+                proveedorActual !== "OTRO"
+            ) {
+                proveedorSelect.value = "";
+            }
+
+        } else if (
+            proveedorActual === "TIGO" ||
+            proveedorActual === "STARLINK" ||
+            proveedoresTerceros.includes(proveedorActual)
+        ) {
+            proveedorSelect.value = "";
+        }
+    }
+
+    tecnologiaInput.addEventListener(
+        "input",
+        actualizarProveedor
+    );
+
+    tecnologiaInput.addEventListener(
+        "change",
+        actualizarProveedor
+    );
+
+    actualizarProveedor();
+}
+
+/* =========================================================
+ANCHO DE BANDA: FORMATO Mbps
+========================================================= */
+
+function inicializarAnchoBanda() {
+    const anchoBandaInput =
+        document.getElementById("ancho_banda");
+
+    if (!anchoBandaInput) return;
+
+    function obtenerNumeroAnchoBanda(valor) {
+        return String(valor || "")
+            .replace(/\s*Mbps\s*$/i, "")
+            .replace(/\D/g, "");
+    }
+
+    anchoBandaInput.addEventListener(
+        "input",
+        function () {
+            this.value = obtenerNumeroAnchoBanda(
+                this.value
+            );
+        }
+    );
+
+    anchoBandaInput.addEventListener(
+        "blur",
+        function () {
+            const numero = obtenerNumeroAnchoBanda(
+                this.value
+            );
+
+            this.value = numero
+                ? `${numero} Mbps`
+                : "";
+        }
+    );
+
+    anchoBandaInput.addEventListener(
+        "focus",
+        function () {
+            this.value = obtenerNumeroAnchoBanda(
+                this.value
+            );
+        }
+    );
+
+    const numeroInicial = obtenerNumeroAnchoBanda(
+        anchoBandaInput.value
+    );
+
+    if (numeroInicial) {
+        anchoBandaInput.value =
+            `${numeroInicial} Mbps`;
+    }
+
+    if (anchoBandaInput.form) {
+        anchoBandaInput.form.addEventListener(
+            "submit",
+            function () {
+                const numero = obtenerNumeroAnchoBanda(
+                    anchoBandaInput.value
+                );
+
+                anchoBandaInput.value = numero
+                    ? `${numero} Mbps`
+                    : "";
+            }
+        );
+    }
+}
+
+/* =========================================================
+NOTIFICACIONES
+========================================================= */
 
 let temporizadorToast = null;
 

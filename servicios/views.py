@@ -1,18 +1,20 @@
 
 import json
 import logging
+from io import BytesIO
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import IntegrityError, transaction
-from django.http import JsonResponse
+from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.dateparse import parse_date
-from django.views.decorators.http import require_GET, require_POST, require_http_methods
-from io import BytesIO
-
-from django.http import HttpResponse, JsonResponse
+from django.views.decorators.http import (
+    require_GET,
+    require_POST,
+    require_http_methods,
+)
 
 from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill, Alignment
@@ -47,7 +49,7 @@ def respuesta_error(mensaje, estado=400):
 
 
 def es_cliente(request):
-    return getattr(request.user, "tipo_usuario", None) == "CLIENTE"
+    return getattr(request.user, "tipo_usuario", None) == "3"
 
 
 def obtener_servicio(circuito):
@@ -73,12 +75,20 @@ def guardar_campos_texto(request, instancia, campos):
         setattr(instancia, campo, valor)
 
 
-def guardar_fecha(request, instancia, campo, nombre_fase):
+def guardar_fecha(request, instancia, campo, nombre_fase, obligatoria=False):
     """
-    Valida y guarda una fecha opcional.
-    Devuelve True si la fecha es válida.
+    Valida y guarda una fecha. Puede exigirse según la fase.
+    Devuelve True únicamente cuando el dato cumple la validación.
     """
     fecha_texto = request.POST.get(campo, "").strip()
+
+    if obligatoria and not fecha_texto:
+        messages.error(
+            request,
+            f"Debes registrar la fecha de {nombre_fase} antes de continuar.",
+        )
+        return False
+
     fecha = parse_date(fecha_texto) if fecha_texto else None
 
     if fecha_texto and fecha is None:
@@ -281,10 +291,20 @@ def seguimiento_view(request):
         .order_by("-fecha_creacion")
     )
 
+    # Esta señal solo se utiliza para confirmar
+    # la creación de un servicio nuevo.
+    servicio_guardado = request.session.pop(
+        "coltig_servicio_guardado",
+        False,
+    )
+
     return render(
         request,
         "gestion_servicios/Tabla_seguimiento.html",
-        {"servicios": servicios},
+        {
+            "servicios": servicios,
+            "servicio_guardado": servicio_guardado,
+        },
     )
 
 
@@ -402,10 +422,9 @@ def agregar_servicio_view(request):
         )
         return render(request, plantilla)
 
-    messages.success(
-        request,
-        f"El circuito {circuito} se guardó correctamente.",
-    )
+    # Confirmación exclusiva de creación de un servicio nuevo.
+    request.session["coltig_servicio_guardado"] = True
+
     return redirect("seguimiento")
 
 
@@ -512,6 +531,7 @@ def guardar_viabilidad(request, servicio):
         viabilidad,
         "fecha_viabilidad",
         "Viabilidad",
+        obligatoria=True,
     ):
         return False
 
@@ -540,6 +560,7 @@ def guardar_construccion(request, servicio):
         construccion,
         "fecha_construccion",
         "Construcción",
+        obligatoria=True,
     ):
         return False
 
@@ -618,7 +639,22 @@ def guardar_entrega(request, servicio):
         "cedula_cliente_sitio",
     ]
 
-    guardar_campos_texto(request, entrega, campos)
+    datos = {
+        campo: request.POST.get(campo, "").strip()
+        for campo in campos
+    }
+
+    if any(not valor for valor in datos.values()):
+        messages.error(
+            request,
+            "Para finalizar, registra el cliente remoto, el cliente en sitio "
+            "y la identificación de quien recibe el servicio.",
+        )
+        return False
+
+    for campo, valor in datos.items():
+        setattr(entrega, campo, valor)
+
     entrega.save()
     return True
 
@@ -638,6 +674,18 @@ def avanzar_fase(request, servicio):
         return False
 
     if fase == Servicio.Fase.VIABILIDAD:
+        try:
+            fecha_viabilidad = servicio.viabilidad.fecha_viabilidad
+        except Viabilidad.DoesNotExist:
+            fecha_viabilidad = None
+
+        if not fecha_viabilidad:
+            messages.error(
+                request,
+                "Debes registrar la fecha de Viabilidad antes de avanzar.",
+            )
+            return False
+
         ultima = (
             ActualizacionViabilidad.objects
             .filter(circuito=servicio)
@@ -662,6 +710,18 @@ def avanzar_fase(request, servicio):
         servicio.porcentaje_avance = 20
 
     elif fase == Servicio.Fase.CONSTRUCCION:
+        try:
+            fecha_construccion = servicio.construccion.fecha_construccion
+        except Construccion.DoesNotExist:
+            fecha_construccion = None
+
+        if not fecha_construccion:
+            messages.error(
+                request,
+                "Debes registrar la fecha de Construcción antes de avanzar.",
+            )
+            return False
+
         ultima = (
             ActualizacionConstruccion.objects
             .filter(circuito=servicio)
@@ -696,6 +756,24 @@ def avanzar_fase(request, servicio):
         servicio.porcentaje_avance = 80
 
     elif fase == Servicio.Fase.ENTREGA:
+        try:
+            entrega = servicio.entrega
+        except Entrega.DoesNotExist:
+            entrega = None
+
+        if (
+            entrega is None
+            or not (entrega.cliente_remoto or "").strip()
+            or not (entrega.cliente_sitio or "").strip()
+            or not (entrega.cedula_cliente_sitio or "").strip()
+        ):
+            messages.error(
+                request,
+                "No se puede finalizar el servicio. Completa los datos "
+                "de quien recibe: cliente remoto, cliente en sitio e identificación.",
+            )
+            return False
+
         servicio.fase_actual = Servicio.Fase.FINALIZADO
         servicio.porcentaje_avance = 100
 
@@ -761,7 +839,10 @@ def detalle_servicio_view(request, circuito):
                     )
                     return redirect("detalle_servicio", circuito=circuito)
 
-                motivo = request.POST.get("motivo_cancelacion", "").strip()
+                motivo = request.POST.get(
+                    "motivo_cancelacion", ""
+                ).strip()
+
                 if not motivo:
                     messages.error(
                         request,
@@ -773,6 +854,7 @@ def detalle_servicio_view(request, circuito):
                 servicio.fecha_cancelacion = timezone.now()
                 servicio.motivo_cancelacion = motivo
                 servicio.porcentaje_avance = 0
+
                 servicio.save(
                     update_fields=[
                         "estado_servicio",
@@ -785,15 +867,19 @@ def detalle_servicio_view(request, circuito):
 
                 # Se conserva Viabilidad. Solo se neutralizan las fases posteriores.
                 for modelo in (Construccion, Equipos, Migracion):
-                    registro, _ = modelo.objects.get_or_create(circuito=servicio)
+                    registro, _ = modelo.objects.get_or_create(
+                        circuito=servicio
+                    )
 
                     for campo in modelo._meta.concrete_fields:
                         if campo.primary_key:
                             continue
 
                         tipo_campo = campo.get_internal_type()
+
                         if tipo_campo in ("CharField", "TextField"):
                             setattr(registro, campo.name, "N/A")
+
                         elif tipo_campo in ("DateField", "DateTimeField"):
                             setattr(registro, campo.name, None)
 
@@ -814,20 +900,41 @@ def detalle_servicio_view(request, circuito):
                 return redirect("detalle_servicio", circuito=circuito)
 
             if accion == "siguiente":
-                avanzar_fase(request, servicio)
+                guardado_previo = False
+
+                if servicio.fase_actual == Servicio.Fase.VIABILIDAD:
+                    guardado_previo = guardar_viabilidad(request, servicio)
+                elif servicio.fase_actual == Servicio.Fase.CONSTRUCCION:
+                    guardado_previo = guardar_construccion(request, servicio)
+                elif servicio.fase_actual == Servicio.Fase.EQUIPOS:
+                    guardado_previo = guardar_equipos(request, servicio)
+                elif servicio.fase_actual == Servicio.Fase.MIGRACION:
+                    guardado_previo = guardar_migracion(request, servicio)
+                elif servicio.fase_actual == Servicio.Fase.ENTREGA:
+                    guardado_previo = guardar_entrega(request, servicio)
+
+                if guardado_previo:
+                    avanzar_fase(request, servicio)
+
                 return redirect("detalle_servicio", circuito=circuito)
 
             guardado = False
+
             if servicio.fase_actual == Servicio.Fase.VIABILIDAD:
                 guardado = guardar_viabilidad(request, servicio)
+
             elif servicio.fase_actual == Servicio.Fase.CONSTRUCCION:
                 guardado = guardar_construccion(request, servicio)
+
             elif servicio.fase_actual == Servicio.Fase.EQUIPOS:
                 guardado = guardar_equipos(request, servicio)
+
             elif servicio.fase_actual == Servicio.Fase.MIGRACION:
                 guardado = guardar_migracion(request, servicio)
+
             elif servicio.fase_actual == Servicio.Fase.ENTREGA:
                 guardado = guardar_entrega(request, servicio)
+
             else:
                 messages.error(
                     request,
@@ -835,7 +942,10 @@ def detalle_servicio_view(request, circuito):
                 )
 
         if guardado:
-            messages.success(request, "Los cambios se guardaron correctamente.")
+            messages.success(
+                request,
+                "Los cambios se guardaron correctamente.",
+            )
 
         return redirect("detalle_servicio", circuito=circuito)
 
@@ -845,14 +955,18 @@ def detalle_servicio_view(request, circuito):
     if servicio.estado_servicio == Servicio.Estado.ACTIVO:
         if servicio.fase_actual == Servicio.Fase.CONSTRUCCION:
             Construccion.objects.get_or_create(circuito=servicio)
+
         elif servicio.fase_actual == Servicio.Fase.EQUIPOS:
             Equipos.objects.get_or_create(circuito=servicio)
+
         elif servicio.fase_actual == Servicio.Fase.MIGRACION:
             Migracion.objects.get_or_create(circuito=servicio)
+
         elif servicio.fase_actual == Servicio.Fase.ENTREGA:
             Entrega.objects.get_or_create(circuito=servicio)
 
     servicio = obtener_servicio(circuito)
+
     return render(
         request,
         "gestion_servicios/detalle.html",
@@ -866,7 +980,6 @@ def detalle_servicio_view(request, circuito):
 
 @login_required
 def cmdb_view(request):
-
     if not confidencialidad_confirmada(request):
         return redirect("dashboard")
 
@@ -894,7 +1007,6 @@ def cmdb_view(request):
 
 @login_required
 def exportar_cmdb_excel(request):
-
     if not confidencialidad_confirmada(request):
         return redirect("dashboard")
 
@@ -925,7 +1037,7 @@ def exportar_cmdb_excel(request):
 
     hoja.append(encabezados)
 
-    # Formato de encabezados
+    # Formato de encabezados.
     for celda in hoja[1]:
         celda.font = Font(
             bold=True,
@@ -942,9 +1054,8 @@ def exportar_cmdb_excel(request):
             vertical="center",
         )
 
-    # Registrar información de los servicios
+    # Registrar información de los servicios.
     for servicio in servicios:
-
         try:
             viabilidad = servicio.viabilidad
         except Viabilidad.DoesNotExist:
@@ -955,14 +1066,12 @@ def exportar_cmdb_excel(request):
         except Equipos.DoesNotExist:
             equipos = None
 
-        # Determinar fase y estado
+        # Determinar fase y estado.
         if servicio.estado_servicio == Servicio.Estado.CANCELADO:
-
             fase = "CANCELADO"
             estado = "INACTIVO"
 
         else:
-
             fase = servicio.get_fase_actual_display()
 
             estado = (
@@ -983,7 +1092,7 @@ def exportar_cmdb_excel(request):
             estado,
         ])
 
-    # Ajustar ancho de columnas
+    # Ajustar ancho de columnas.
     anchos = {
         "A": 22,
         "B": 30,
@@ -999,11 +1108,11 @@ def exportar_cmdb_excel(request):
     for columna, ancho in anchos.items():
         hoja.column_dimensions[columna].width = ancho
 
-    # Configuración de la hoja
+    # Configuración de la hoja.
     hoja.freeze_panes = "A2"
     hoja.auto_filter.ref = hoja.dimensions
 
-    # Generar archivo Excel
+    # Generar archivo Excel.
     archivo = BytesIO()
     libro.save(archivo)
     archivo.seek(0)
@@ -1021,3 +1130,35 @@ def exportar_cmdb_excel(request):
     )
 
     return respuesta
+# =========================================================
+# ELIMINAR SERVICIO
+# =========================================================
+
+@login_required
+@require_POST
+def eliminar_servicio_view(request, circuito):
+
+    if not confidencialidad_confirmada(request):
+        return redirect("dashboard")
+
+    # Solo el Administrador puede eliminar servicios.
+    if request.user.tipo_usuario != "0":
+        messages.error(
+            request,
+            "No tienes permisos para eliminar servicios."
+        )
+        return redirect("seguimiento")
+
+    servicio = get_object_or_404(
+        Servicio,
+        circuito=circuito
+    )
+
+    servicio.delete()
+
+    messages.success(
+        request,
+        f"El servicio {circuito} fue eliminado correctamente."
+    )
+
+    return redirect("seguimiento")

@@ -1,77 +1,115 @@
-
 {% load static %}
+
 <!DOCTYPE html>
+
 <html lang="es">
 
 <head>
+
     <meta charset="UTF-8">
+
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>Agregar servicio | COLTIG</title>
 
     <link rel="stylesheet" href="{% static 'css/seguimiento.css' %}">
+
     <script src="{% static 'js/seguimiento.js' %}" defer></script>
+
 </head>
 
 <body>
+
 <div class="app-layout">
 
     <!-- MENÚ LATERAL -->
+
     <aside class="sidebar">
+
         <a href="{% url 'dashboard' %}" class="brand">
+
             <img src="{% static 'img/logo.png' %}" alt="Logo COLTIG">
+
             <span>COLTIG</span>
+
         </a>
 
         <nav class="navigation" aria-label="Menú principal">
+
             <a href="{% url 'seguimiento' %}" class="nav-link active">
+
                 <img
                     src="https://cdn-icons-png.flaticon.com/512/3313/3313788.png"
                     alt=""
                     class="nav-icon"
                 >
+
                 <span>Seguimiento</span>
+
             </a>
 
             <a href="#" class="nav-link" data-placeholder="CMDB">
+
                 <img
                     src="https://cdn-icons-png.flaticon.com/512/4505/4505756.png"
                     alt=""
                     class="nav-icon"
                 >
+
                 <span>CMDB</span>
+
             </a>
 
             <a href="#" class="nav-link" data-placeholder="Usuarios">
+
                 <img
                     src="https://cdn-icons-png.flaticon.com/512/3330/33308.png"
                     alt=""
                     class="nav-icon"
                 >
+
                 <span>Usuarios</span>
+
             </a>
+
         </nav>
 
         <div class="sidebar-footer">
+
             <span class="status-dot" aria-hidden="true"></span>
+
             Sistema COLTIG
+
         </div>
+
     </aside>
 
     <!-- CONTENIDO PRINCIPAL -->
+
     <main class="main-content">
 
         <!-- BARRA SUPERIOR -->
+
         <header class="topbar">
+
             <nav class="breadcrumb" aria-label="Ruta de navegación">
+
                 <span>COLTIG</span>
+
                 <span class="breadcrumb-separator" aria-hidden="true">/</span>
+
                 <a href="{% url 'seguimiento' %}">Seguimiento</a>
+
                 <span class="breadcrumb-separator" aria-hidden="true">/</span>
+
                 <strong aria-current="page">Agregar servicio</strong>
+
             </nav>
 
             <!-- PERFIL Y CIERRE DE SESIÓN -->
+
             <div class="profile-menu-container">
+
                 <button
                     type="button"
                     class="profile-button"
@@ -82,42 +120,66 @@
                     aria-expanded="false"
                     aria-controls="profile-dropdown"
                 >
+
                     <svg
                         viewBox="0 0 24 24"
                         aria-hidden="true"
                         focusable="false"
                     >
+
                         <circle cx="12" cy="8" r="4"></circle>
+
                         <path d="M4 21a8 8 0 0 1 16 0z"></path>
+
                     </svg>
+
                 </button>
 
                 <div class="profile-dropdown" id="profile-dropdown" hidden>
+
                     <form method="post" action="{% url 'logout' %}">
+
                         {% csrf_token %}
+
                         <button type="submit" id="logout-button">
+
                             Salir
+
                         </button>
+
                     </form>
+
                 </div>
+
             </div>
+
         </header>
 
         <!-- PÁGINA -->
+
         <section class="content">
 
             <div class="page-heading">
+
                 <div>
+
                     <p class="eyebrow">GESTIÓN DE SERVICIOS</p>
+
                     <h1>Agregar servicio</h1>
+
                     <p class="page-description">
+
                         Registra los datos iniciales del cliente, la sede
                         y el servicio de telecomunicaciones.
+
                     </p>
+
                 </div>
+
             </div>
 
             <!-- FORMULARIO DE REGISTRO -->
+
             <section class="table-card" aria-label="Registro de servicio">
 
                 <form
@@ -125,91 +187,155 @@
                     method="post"
                     action="{% url 'agregar_servicio' %}"
                 >
+
                     {% csrf_token %}
 
-                    <!-- MENSAJES DE DJANGO -->
+                    <!-- MENSAJES DE VALIDACIÓN Y ERROR -->
+
                     {% if messages %}
+
                         <div
                             class="messages-container"
                             role="alert"
                             aria-live="polite"
                         >
+
                             {% for message in messages %}
-                                <div class="message message-{{ message.tags }}">
-                                    {{ message }}
-                                </div>
+
+                                {% if message.level == DEFAULT_MESSAGE_LEVELS.ERROR %}
+
+                                    <div class="message message-error">
+
+                                        {{ message }}
+
+                                    </div>
+
+                                {% endif %}
+
                             {% endfor %}
+
                         </div>
+
                     {% endif %}
 
                     <div class="form-content">
 
                         <!-- ENCABEZADO DEL FORMULARIO -->
+
                         <div class="section-heading">
+
                             <h2>Información del servicio</h2>
+
                             <p>
+
                                 Completa los campos obligatorios para registrar
                                 un nuevo servicio.
+
                             </p>
+
                         </div>
 
                         <div class="viability-grid">
 
                             <!-- NIT -->
+
                             <div class="form-field">
+
                                 <label for="nit">
+
                                     NIT <span>*</span>
+
                                 </label>
+
                                 <input
                                     type="text"
                                     id="nit"
                                     name="nit"
                                     maxlength="30"
-                                    placeholder="Ingrese el NIT"
-                                    autocomplete="off"
+                                    placeholder="Se asignará automáticamente"
                                     value="{{ request.POST.nit|default:'' }}"
+                                    readonly
                                     required
                                 >
+
                             </div>
 
                             <!-- CLIENTE -->
+
                             <div class="form-field">
+
                                 <label for="cliente">
+
                                     Cliente <span>*</span>
+
                                 </label>
-                                <input
-                                    type="text"
-                                    id="cliente"
-                                    name="cliente"
-                                    maxlength="200"
-                                    placeholder="Nombre del cliente"
-                                    autocomplete="organization"
-                                    value="{{ request.POST.cliente|default:'' }}"
-                                    required
-                                >
+
+                                <select id="cliente" name="cliente" required>
+
+                                    <option value="">Seleccione un cliente</option>
+
+                                    <option
+                                        value="D2"
+                                        data-nit="123456789"
+                                        {% if request.POST.cliente == "D2" %}selected{% endif %}
+                                    >
+
+                                        D2
+
+                                    </option>
+
+                                </select>
+
                             </div>
 
                             <!-- SERVICIO -->
+
                             <div class="form-field">
+
                                 <label for="servicio">
+
                                     Servicio <span>*</span>
+
                                 </label>
-                                <input
-                                    type="text"
-                                    id="servicio"
-                                    name="servicio"
-                                    maxlength="150"
-                                    placeholder="Tipo de servicio"
-                                    value="{{ request.POST.servicio|default:'' }}"
-                                    required
-                                >
+
+                                <select id="servicio" name="servicio" required>
+
+                                    <option value="">Seleccione un tipo de servicio</option>
+
+                                    <option value="INTERNET DEDICADO" {% if request.POST.servicio == "INTERNET DEDICADO" %}selected{% endif %}>
+                                        INTERNET DEDICADO
+                                    </option>
+
+                                    <option value="SD WAN" {% if request.POST.servicio == "SD WAN" %}selected{% endif %}>
+                                        SD WAN
+                                    </option>
+
+                                    <option value="LAN2LAN" {% if request.POST.servicio == "LAN2LAN" %}selected{% endif %}>
+                                        LAN2LAN
+                                    </option>
+
+                                    <option value="MPLS" {% if request.POST.servicio == "MPLS" %}selected{% endif %}>
+                                        MPLS
+                                    </option>
+
+                                    <option value="TRONCAL SIP" {% if request.POST.servicio == "TRONCAL SIP" %}selected{% endif %}>
+                                        TRONCAL SIP
+                                    </option>
+
+                                </select>
+
                             </div>
 
                             <!-- CIRCUITO -->
+
                             <div class="form-field">
+
                                 <label for="circuito">
+
                                     Circuito <span>*</span>
+
                                 </label>
+
                                 <input
                                     type="text"
                                     id="circuito"
@@ -219,13 +345,19 @@
                                     value="{{ request.POST.circuito|default:'' }}"
                                     required
                                 >
+
                             </div>
 
                             <!-- SEDE -->
+
                             <div class="form-field">
+
                                 <label for="sede">
+
                                     Sede <span>*</span>
+
                                 </label>
+
                                 <input
                                     type="text"
                                     id="sede"
@@ -235,45 +367,64 @@
                                     value="{{ request.POST.sede|default:'' }}"
                                     required
                                 >
+
                             </div>
 
                             <!-- DEPARTAMENTO -->
+
                             <div class="form-field">
+
                                 <label for="departamento">
+
                                     Departamento <span>*</span>
+
                                 </label>
-                                <input
-                                    type="text"
+
+                                <select
                                     id="departamento"
                                     name="departamento"
-                                    maxlength="100"
-                                    placeholder="Departamento"
-                                    value="{{ request.POST.departamento|default:'' }}"
                                     required
                                 >
+
+                                    <option value="">Cargando departamentos...</option>
+
+                                </select>
+
                             </div>
 
                             <!-- CIUDAD -->
+
                             <div class="form-field">
+
                                 <label for="ciudad">
+
                                     Ciudad <span>*</span>
+
                                 </label>
-                                <input
-                                    type="text"
+
+                                <select
                                     id="ciudad"
                                     name="ciudad"
-                                    maxlength="100"
-                                    placeholder="Ciudad"
-                                    value="{{ request.POST.ciudad|default:'' }}"
                                     required
+                                    disabled
                                 >
+
+                                    <option value="">Primero seleccione un departamento</option>
+
+                                </select>
+
                             </div>
 
                             <!-- DIRECCIÓN -->
+
                             <div class="form-field">
+
                                 <label for="direccion">
+
                                     Dirección <span>*</span>
+
                                 </label>
+
                                 <input
                                     type="text"
                                     id="direccion"
@@ -283,100 +434,211 @@
                                     value="{{ request.POST.direccion|default:'' }}"
                                     required
                                 >
+
                             </div>
 
                             <!-- ANCHO DE BANDA -->
+
                             <div class="form-field">
+
                                 <label for="ancho_banda">
+
                                     Ancho de banda <span>*</span>
+
                                 </label>
+
                                 <input
                                     type="text"
                                     id="ancho_banda"
                                     name="ancho_banda"
-                                    maxlength="50"
+                                    inputmode="numeric"
+                                    pattern="[0-9]+\sMbps"
+                                    maxlength="14"
                                     placeholder="Ej. 100 Mbps"
                                     value="{{ request.POST.ancho_banda|default:'' }}"
+                                    autocomplete="off"
                                     required
                                 >
+
                             </div>
 
                             <!-- TECNOLOGÍA -->
+
                             <div class="form-field">
+
                                 <label for="tecnologia">
+
                                     Tecnología <span>*</span>
+
                                 </label>
-                                <input
-                                    type="text"
+
+                                <select
                                     id="tecnologia"
                                     name="tecnologia"
-                                    maxlength="100"
-                                    placeholder="Ej. Fibra óptica"
-                                    value="{{ request.POST.tecnologia|default:'' }}"
                                     required
                                 >
+
+                                    <option value="">Seleccione una tecnología</option>
+
+                                    <option value="FTTH" {% if request.POST.tecnologia == "FTTH" %}selected{% endif %}>
+                                        FTTH
+                                    </option>
+
+                                    <option value="FO" {% if request.POST.tecnologia == "FO" %}selected{% endif %}>
+                                        FO
+                                    </option>
+
+                                    <option value="FO-TERCEROS" {% if request.POST.tecnologia == "FO-TERCEROS" %}selected{% endif %}>
+                                        FO-TERCEROS
+                                    </option>
+
+                                    <option value="SATELITAL" {% if request.POST.tecnologia == "SATELITAL" %}selected{% endif %}>
+                                        SATELITAL
+                                    </option>
+
+                                    <option value="OTRO" {% if request.POST.tecnologia == "OTRO" %}selected{% endif %}>
+                                        OTRO
+                                    </option>
+
+                                </select>
+
                             </div>
 
                             <!-- PROVEEDOR -->
+
                             <div class="form-field">
+
                                 <label for="proveedor">
+
                                     Proveedor <span>*</span>
+
                                 </label>
-                                <input
-                                    type="text"
+
+                                <select
                                     id="proveedor"
                                     name="proveedor"
-                                    maxlength="150"
-                                    placeholder="Nombre del proveedor"
-                                    value="{{ request.POST.proveedor|default:'' }}"
                                     required
                                 >
+
+                                    <option value="">Seleccione un proveedor</option>
+
+                                    <option value="TIGO" {% if request.POST.proveedor == "TIGO" %}selected{% endif %}>
+                                        TIGO
+                                    </option>
+
+                                    <option value="STARLINK" {% if request.POST.proveedor == "STARLINK" %}selected{% endif %}>
+                                        STARLINK
+                                    </option>
+
+                                    <option value="MEDIO COMERCIO" {% if request.POST.proveedor == "MEDIO COMERCIO" %}selected{% endif %}>
+                                        MEDIO COMERCIO
+                                    </option>
+
+                                    <option value="UNET" {% if request.POST.proveedor == "UNET" %}selected{% endif %}>
+                                        UNET
+                                    </option>
+
+                                    <option value="MUISCAS" {% if request.POST.proveedor == "MUISCAS" %}selected{% endif %}>
+                                        MUISCAS
+                                    </option>
+
+                                    <option value="ISM" {% if request.POST.proveedor == "ISM" %}selected{% endif %}>
+                                        ISM
+                                    </option>
+
+                                    <option value="OTRO" {% if request.POST.proveedor == "OTRO" %}selected{% endif %}>
+                                        OTRO
+                                    </option>
+
+                                </select>
+
                             </div>
 
                             <!-- CONTRATISTA -->
+
                             <div class="form-field">
+
                                 <label for="contratista">
+
                                     Contratista
+
                                 </label>
-                                <input
-                                    type="text"
+
+                                <select
                                     id="contratista"
                                     name="contratista"
-                                    maxlength="150"
-                                    placeholder="Nombre del contratista"
-                                    value="{{ request.POST.contratista|default:'' }}"
                                 >
+
+                                    <option value="">Seleccione un contratista</option>
+
+                                    <option value="COBRAS" {% if request.POST.contratista == "COBRAS" %}selected{% endif %}>
+                                        COBRAS
+                                    </option>
+
+                                    <option value="AYT" {% if request.POST.contratista == "AYT" %}selected{% endif %}>
+                                        AYT
+                                    </option>
+
+                                    <option value="CONFICAS" {% if request.POST.contratista == "CONFICAS" %}selected{% endif %}>
+                                        CONFICAS
+                                    </option>
+
+                                    <option value="OPEGINS" {% if request.POST.contratista == "OPEGINS" %}selected{% endif %}>
+                                        OPEGINS
+                                    </option>
+
+                                    <option value="SURANDIS" {% if request.POST.contratista == "SURANDIS" %}selected{% endif %}>
+                                        SURANDIS
+                                    </option>
+
+                                    <option value="OTRO" {% if request.POST.contratista == "OTRO" %}selected{% endif %}>
+                                        OTRO
+                                    </option>
+
+                                </select>
+
                             </div>
 
                         </div>
 
                         <!-- BOTONES -->
+
                         <div class="form-actions">
 
                             <a
                                 href="{% url 'seguimiento' %}"
                                 class="button-cancel"
                             >
+
                                 Regresar
+
                             </a>
 
                             <button
                                 type="submit"
                                 class="button-save"
                             >
+
                                 Guardar servicio
+
                             </button>
 
                         </div>
 
                     </div>
+
                 </form>
+
             </section>
+
         </section>
+
     </main>
+
 </div>
 
 <!-- NOTIFICACIONES -->
+
 <div
     class="toast"
     id="toast"
@@ -385,4 +647,5 @@
 ></div>
 
 </body>
+
 </html>

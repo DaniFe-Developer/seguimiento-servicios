@@ -15,6 +15,7 @@ from servicios.views import (
     detalle_servicio_view,
     cmdb_view,
     exportar_cmdb_excel,
+    eliminar_servicio_view,
 )
 
 
@@ -126,4 +127,11 @@ urlpatterns = [
         exportar_cmdb_excel,
         name="exportar_cmdb_excel",
     ),
+    
+    path(
+    "servicios/<str:circuito>/eliminar/",
+    eliminar_servicio_view,
+    name="eliminar_servicio"
+),
 ]
+

@@ -1,4 +1,3 @@
-
 {% load static %}
 <!DOCTYPE html>
 <html lang="es">
@@ -43,37 +42,65 @@
 
         .services-table th:nth-child(1),
         .services-table td:nth-child(1) {
-            width: 16%;
+            width: 14%;
         }
 
         .services-table th:nth-child(2),
         .services-table td:nth-child(2) {
-            width: 20%;
+            width: 18%;
         }
 
         .services-table th:nth-child(3),
         .services-table td:nth-child(3) {
-            width: 17%;
+            width: 15%;
         }
 
         .services-table th:nth-child(4),
         .services-table td:nth-child(4) {
-            width: 14%;
+            width: 13%;
         }
 
         .services-table th:nth-child(5),
         .services-table td:nth-child(5) {
-            width: 12%;
+            width: 11%;
         }
 
         .services-table th:nth-child(6),
         .services-table td:nth-child(6) {
-            width: 11%;
+            width: 10%;
         }
 
         .services-table th:nth-child(7),
         .services-table td:nth-child(7) {
-            width: 10%;
+            width: 19%;
+        }
+
+        .acciones-servicio {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            flex-wrap: wrap;
+        }
+
+        .acciones-servicio form {
+            margin: 0;
+        }
+
+        .button-delete {
+            border: 1px solid #dc3545;
+            background: #fff;
+            color: #dc3545;
+            padding: 8px 10px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .button-delete:hover {
+            background: #dc3545;
+            color: #fff;
         }
 
         .services-table .circuit-cell {
@@ -118,26 +145,17 @@
             <nav class="navigation" aria-label="Menú principal">
 
                 <a href="{% url 'seguimiento' %}" class="nav-link active">
-                    <img
-                        src="https://cdn-icons-png.flaticon.com/512/3313/3313788.png"
-                        alt=""
-                        class="nav-icon">
+                    <img src="https://cdn-icons-png.flaticon.com/512/3313/3313788.png" alt="" class="nav-icon">
                     <span>Seguimiento</span>
                 </a>
 
                 <a href="{% url 'cmdb' %}" class="nav-link">
-                    <img
-                        src="https://cdn-icons-png.flaticon.com/512/4505/4505756.png"
-                        alt=""
-                        class="nav-icon">
+                    <img src="https://cdn-icons-png.flaticon.com/512/4505/4505756.png" alt="" class="nav-icon">
                     <span>CMDB</span>
                 </a>
 
                 <a href="#" class="nav-link" data-placeholder="Usuarios">
-                    <img
-                        src="https://cdn-icons-png.flaticon.com/512/3330/33308.png"
-                        alt=""
-                        class="nav-icon">
+                    <img src="https://cdn-icons-png.flaticon.com/512/3330/33308.png" alt="" class="nav-icon">
                     <span>Usuarios</span>
                 </a>
 
@@ -165,19 +183,10 @@
                 <!-- PERFIL DE USUARIO -->
                 <div class="profile-menu-container">
 
-                    <button
-                        type="button"
-                        class="profile-button"
-                        id="profile-button"
-                        title="Menú de usuario"
-                        aria-label="Abrir menú de usuario"
-                        aria-expanded="false"
-                        aria-controls="profile-dropdown">
+                    <button type="button" class="profile-button" id="profile-button" title="Menú de usuario"
+                        aria-label="Abrir menú de usuario" aria-expanded="false" aria-controls="profile-dropdown">
 
-                        <svg
-                            viewBox="0 0 24 24"
-                            aria-hidden="true"
-                            focusable="false">
+                        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
 
                             <circle cx="12" cy="8" r="4"></circle>
                             <path d="M4 21a8 8 0 0 1 16 0z"></path>
@@ -268,19 +277,14 @@
                                     Buscar servicios
                                 </span>
 
-                                <input
-                                    type="search"
-                                    id="buscar-servicio"
-                                    placeholder="Buscar circuito o cliente..."
+                                <input type="search" id="buscar-servicio" placeholder="Buscar circuito o cliente..."
                                     autocomplete="off">
 
                             </label>
 
                         </div>
 
-                        <a
-                            href="{% url 'agregar_servicio' %}"
-                            class="button-export">
+                        <a href="{% url 'agregar_servicio' %}" class="button-export">
 
                             <span aria-hidden="true">+</span>
                             Agregar servicio
@@ -312,8 +316,7 @@
 
                                 {% for servicio in servicios %}
 
-                                <tr
-                                    data-circuito="{{ servicio.circuito }}"
+                                <tr data-circuito="{{ servicio.circuito }}"
                                     data-estado="{% if servicio.estado_servicio == 'CANCELADO' %}CANCELADO{% else %}{{ servicio.fase_actual }}{% endif %}"
                                     data-busqueda="{{ servicio.circuito }} {{ servicio.viabilidad.cliente|default:'' }} {{ servicio.viabilidad.sede|default:'' }}">
 
@@ -337,15 +340,15 @@
 
                                         {% if servicio.estado_servicio == "CANCELADO" %}
 
-                                            <span class="phase-label phase-cancelado">
-                                                CANCELADO
-                                            </span>
+                                        <span class="phase-label phase-cancelado">
+                                            CANCELADO
+                                        </span>
 
                                         {% else %}
 
-                                            <span class="phase-label">
-                                                {{ servicio.get_fase_actual_display }}
-                                            </span>
+                                        <span class="phase-label">
+                                            {{ servicio.get_fase_actual_display }}
+                                        </span>
 
                                         {% endif %}
 
@@ -358,16 +361,17 @@
 
                                             <div class="progress-track">
 
-                                                <span style="width: {% if servicio.estado_servicio == 'CANCELADO' %}0{% else %}{{ servicio.porcentaje_avance|default:0 }}{% endif %}%"></span>
+                                                <span
+                                                    style="width: {% if servicio.estado_servicio == 'CANCELADO' %}0{% else %}{{ servicio.porcentaje_avance|default:0 }}{% endif %}%"></span>
 
                                             </div>
 
                                             <small>
 
                                                 {% if servicio.estado_servicio == "CANCELADO" %}
-                                                    0%
+                                                0%
                                                 {% else %}
-                                                    {{ servicio.porcentaje_avance|default:0 }}%
+                                                {{ servicio.porcentaje_avance|default:0 }}%
                                                 {% endif %}
 
                                             </small>
@@ -381,15 +385,15 @@
 
                                         {% if servicio.estado_servicio == "CANCELADO" %}
 
-                                            <span class="status-badge status-inactivo">
-                                                INACTIVO
-                                            </span>
+                                        <span class="status-badge status-inactivo">
+                                            INACTIVO
+                                        </span>
 
                                         {% else %}
 
-                                            <span class="status-badge status-activo">
-                                                ACTIVO
-                                            </span>
+                                        <span class="status-badge status-activo">
+                                            ACTIVO
+                                        </span>
 
                                         {% endif %}
 
@@ -397,15 +401,29 @@
 
                                     <!-- ACCIÓN -->
                                     <td>
+                                        <div class="acciones-servicio">
 
-                                        <a
-                                            href="{% url 'detalle_servicio' servicio.circuito %}"
-                                            class="button-detail">
+                                            <a
+                                                href="{% url 'detalle_servicio' servicio.circuito %}"
+                                                class="button-detail">
+                                                Ver
+                                            </a>
 
-                                            Ver
+                                            {% if request.user.tipo_usuario == "0" %}
+                                            <form
+                                                method="POST"
+                                                action="{% url 'eliminar_servicio' servicio.circuito %}"
+                                                onsubmit="return confirm('¿Estás seguro de eliminar el servicio {{ servicio.circuito|escapejs }}? Esta acción no se puede deshacer.');">
 
-                                        </a>
+                                                {% csrf_token %}
 
+                                                <button type="submit" class="button-delete">
+                                                    Eliminar
+                                                </button>
+                                            </form>
+                                            {% endif %}
+
+                                        </div>
                                     </td>
 
                                 </tr>
@@ -418,9 +436,7 @@
 
                                         <div class="empty-state">
 
-                                            <img
-                                                src="https://cdn-icons-png.flaticon.com/512/864/864685.png"
-                                                alt=""
+                                            <img src="https://cdn-icons-png.flaticon.com/512/864/864685.png" alt=""
                                                 class="empty-icon">
 
                                             <h3>
@@ -467,13 +483,30 @@
 
     </div>
 
-    <!-- NOTIFICACIONES -->
+    <!-- CONFIRMACIÓN DE SERVICIO AGREGADO -->
+    {% if servicio_guardado %}
     <div
-        class="toast"
-        id="toast"
-        role="status"
-        aria-live="polite">
+        id="confirmacion-servicio-guardado"
+        data-mensaje="Servicio guardado correctamente."
+        hidden
+    ></div>
+    {% endif %}
+
+    <!-- NOTIFICACIONES -->
+    <!-- MENSAJES DE DJANGO -->
+{% if messages %}
+<div class="messages-container" role="alert" aria-live="polite">
+    {% for message in messages %}
+    <div class="message message-{{ message.tags }}">
+        {{ message }}
     </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+<!-- NOTIFICACIONES -->
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 </body>
+
 </html>

@@ -99,17 +99,6 @@
                 </a>
             </div>
 
-            <!-- MENSAJES DE DJANGO -->
-            {% if messages %}
-                <div class="messages-container" role="status" aria-live="polite">
-                    {% for message in messages %}
-                        <div class="message message-{{ message.tags }}">
-                            {{ message }}
-                        </div>
-                    {% endfor %}
-                </div>
-            {% endif %}
-
             <!-- DETALLE DEL SERVICIO -->
             <section
                 id="detalle-servicio"
@@ -335,7 +324,7 @@
                             <div class="form-field">
                                 <label for="detalle-fecha-viabilidad">Fecha de viabilidad</label>
                                 <input id="detalle-fecha-viabilidad"
-                                       name="fecha_viabilidad" type="date"
+                                       name="fecha_viabilidad" type="date" required
                                        value="{{ servicio.viabilidad.fecha_viabilidad|date:'Y-m-d' }}">
                             </div>
                         </div>
@@ -428,7 +417,7 @@
                             <div class="form-field">
                                 <label for="construccion-fecha">Fecha de construcción</label>
                                 <input id="construccion-fecha" name="fecha_construccion"
-                                       type="date"
+                                       type="date" required
                                        value="{{ servicio.construccion.fecha_construccion|date:'Y-m-d' }}">
                             </div>
                         </div>
@@ -737,14 +726,14 @@
                             <div class="form-field">
                                 <label for="entrega-cliente-remoto">Cliente remoto</label>
                                 <input id="entrega-cliente-remoto" name="cliente_remoto"
-                                       type="text" maxlength="200"
+                                       type="text" maxlength="200" required
                                        value="{{ servicio.entrega.cliente_remoto|default:'' }}">
                             </div>
 
                             <div class="form-field">
                                 <label for="entrega-cliente-sitio">Cliente en sitio</label>
                                 <input id="entrega-cliente-sitio" name="cliente_sitio"
-                                       type="text" maxlength="200"
+                                       type="text" maxlength="200" required
                                        value="{{ servicio.entrega.cliente_sitio|default:'' }}">
                             </div>
 
@@ -754,7 +743,7 @@
                                 </label>
                                 <input id="entrega-cedula-cliente-sitio"
                                        name="cedula_cliente_sitio" type="text"
-                                       maxlength="30"
+                                       maxlength="30" required
                                        value="{{ servicio.entrega.cedula_cliente_sitio|default:'' }}">
                             </div>
 
@@ -788,7 +777,8 @@
                             <button type="submit"
                                     class="button-next"
                                     id="btn-siguiente-fase"
-                                    data-action="siguiente">
+                                    data-action="siguiente"
+                                    onclick="return confirm('{% if servicio.fase_actual == 'ENTREGA' %}¿Estás seguro de que deseas finalizar el servicio? Esta acción marcará el circuito como finalizado.{% else %}¿Estás seguro de que deseas pasar a la siguiente fase del servicio?{% endif %}');">
                                 {% if servicio.fase_actual == "ENTREGA" %}
                                     Finalizar servicio
                                 {% else %}
@@ -1092,7 +1082,7 @@
 <div class="toast"
      id="toast"
      role="status"
-     aria-live="polite"></div>
+     aria-live="polite">{% if messages %}{% for message in messages %}{{ message }}{% if not forloop.last %} · {% endif %}{% endfor %}{% endif %}</div>
 
 </body>
 </html>
