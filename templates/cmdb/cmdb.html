@@ -9,8 +9,10 @@
 
     <title>CMDB | COLTIG</title>
 
-    <!-- Reutilizamos el CSS de seguimiento -->
+    <!-- CSS GENERAL DE COLTIG -->
     <link rel="stylesheet" href="{% static 'css/seguimiento.css' %}?v=2">
+
+
 </head>
 
 <body>
@@ -108,7 +110,7 @@
             </header>
 
             <!-- SECCIÓN CMDB -->
-            <section class="content">
+            <section class="content cmdb-content">
 
                 <!-- ENCABEZADO -->
                 <div class="page-heading">
@@ -134,16 +136,41 @@
                 </div>
 
                 <!-- TARJETA DE LA TABLA -->
-                <section class="table-card">
+                <section
+                    class="table-card cmdb-table-card"
+                    aria-label="Base de datos de configuración">
 
                     <!-- HERRAMIENTAS -->
-                    <div class="table-toolbar">
+                    <div class="table-toolbar cmdb-toolbar">
 
-                        <div class="filters">
+                        <!-- FILTROS Y BUSCADOR A LA IZQUIERDA -->
+                        <div class="filters cmdb-filters">
 
-                            <label class="search-control">
+                            <!-- FILTRO POR ETAPA -->
+                            <label class="filter-control">
+
                                 <span class="visually-hidden">
-                                    Buscar servicio
+                                    Filtrar por etapa
+                                </span>
+
+                                <select id="filtro-fase-cmdb">
+                                    <option value="">Todas las etapas</option>
+                                    <option value="VIABILIDAD">Viabilidad</option>
+                                    <option value="CONSTRUCCION">Construcción</option>
+                                    <option value="EQUIPOS">Equipos</option>
+                                    <option value="MIGRACION">Migración</option>
+                                    <option value="ENTREGA">Entrega</option>
+                                    <option value="FINALIZADO">Finalizado</option>
+                                    <option value="CANCELADO">Cancelado</option>
+                                </select>
+
+                            </label>
+
+                            <!-- BUSCADOR -->
+                            <label class="search-control cmdb-search">
+
+                                <span class="visually-hidden">
+                                    Buscar servicios
                                 </span>
 
                                 <input
@@ -151,25 +178,31 @@
                                     id="buscar-cmdb"
                                     placeholder="Buscar circuito, cliente o sede..."
                                     autocomplete="off">
+
                             </label>
 
                         </div>
 
+                        <!-- BOTÓN DESCARGAR A LA DERECHA -->
                         <a
                             href="{% url 'exportar_cmdb_excel' %}"
                             class="button-export">
 
                             <span aria-hidden="true">↓</span>
-                            Exportar Excel
+                            Descargar CMDB
 
                         </a>
 
                     </div>
 
-                    <!-- TABLA CMDB -->
-                    <div class="table-scroll">
+                    <!-- TABLA CMDB CON SCROLL INTERNO -->
+                    <div
+                        class="table-scroll cmdb-table-scroll"
+                        role="region"
+                        aria-label="Tabla CMDB; desplácese para consultar los circuitos"
+                        tabindex="0">
 
-                        <table class="services-table">
+                        <table class="services-table cmdb-table">
 
                             <thead>
                                 <tr>
@@ -191,6 +224,7 @@
                                 {% for servicio in servicios %}
 
                                 <tr
+                                    data-fase="{% if servicio.estado_servicio == 'CANCELADO' %}CANCELADO{% else %}{{ servicio.fase_actual|default:''|upper }}{% endif %}"
                                     data-busqueda="{{ servicio.circuito }} {{ servicio.viabilidad.cliente|default:'' }} {{ servicio.viabilidad.sede|default:'' }}">
 
                                     <!-- CIRCUITO -->
@@ -319,42 +353,10 @@
 
     </div>
 
-    <!-- BÚSQUEDA DE REGISTROS -->
-    <script>
-        document.addEventListener("DOMContentLoaded", function () {
+  
 
-            const buscador = document.getElementById("buscar-cmdb");
-            const filas = document.querySelectorAll("#tabla-cmdb tr[data-busqueda]");
-            const contador = document.getElementById("texto-resultados");
-
-            if (!buscador) return;
-
-            buscador.addEventListener("input", function () {
-
-                const texto = this.value.toLowerCase().trim();
-                let visibles = 0;
-
-                filas.forEach(function (fila) {
-
-                    const contenido = fila.dataset.busqueda.toLowerCase();
-                    const coincide = contenido.includes(texto);
-
-                    fila.style.display = coincide ? "" : "none";
-
-                    if (coincide) {
-                        visibles++;
-                    }
-
-                });
-
-                if (contador) {
-                    contador.textContent = visibles + " servicios encontrados";
-                }
-
-            });
-
-        });
-    </script>
+    <!-- JavaScript compartido: Seguimiento y CMDB -->
+    <script src="{% static 'js/seguimiento.js' %}" defer></script>
 
 </body>
 </html>

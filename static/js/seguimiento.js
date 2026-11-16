@@ -14,6 +14,7 @@ document.addEventListener("DOMContentLoaded", () => {
     inicializarUbicaciones();
     inicializarProveedor();
     inicializarAnchoBanda();
+    inicializarFiltrosCMDB();
 
     // Confirmación de servicio agregado
     // NOTIFICACIONES DE DJANGO
@@ -727,4 +728,66 @@ function mostrarToast(mensaje) {
         toast.classList.remove("visible");
         temporizadorToast = null;
     }, 3000);
+}
+
+/* =========================================================
+FILTROS Y BÚSQUEDA DE LA CMDB
+Comparte el mismo archivo JavaScript con Seguimiento.
+========================================================= */
+
+function inicializarFiltrosCMDB() {
+    const tabla = document.getElementById("tabla-cmdb");
+    const buscador = document.getElementById("buscar-cmdb");
+    const filtroFase = document.getElementById("filtro-fase-cmdb");
+    const contador = document.getElementById("texto-resultados");
+
+    // En las vistas distintas de CMDB estos elementos no existen.
+    if (!tabla) return;
+
+    const filas = Array.from(
+        tabla.querySelectorAll("tr[data-fase]")
+    );
+
+    function aplicarFiltros() {
+        const textoBusqueda = normalizarTexto(
+            buscador ? buscador.value : ""
+        );
+
+        const faseSeleccionada = filtroFase
+            ? filtroFase.value.trim().toUpperCase()
+            : "";
+
+        let visibles = 0;
+
+        filas.forEach((fila) => {
+            const textoFila = normalizarTexto(
+                `${fila.dataset.busqueda || ""} ${fila.textContent || ""}`
+            );
+
+            const faseFila = (fila.dataset.fase || "").trim().toUpperCase();
+
+            const coincideTexto =
+                !textoBusqueda || textoFila.includes(textoBusqueda);
+
+            const coincideFase =
+                !faseSeleccionada || faseFila === faseSeleccionada;
+
+            const mostrar = coincideTexto && coincideFase;
+
+            fila.hidden = !mostrar;
+
+            if (mostrar) visibles++;
+        });
+
+        if (contador) {
+            contador.textContent = visibles === 1
+                ? "1 servicio encontrado"
+                : `${visibles} servicios encontrados`;
+        }
+    }
+
+    buscador?.addEventListener("input", aplicarFiltros);
+    filtroFase?.addEventListener("change", aplicarFiltros);
+
+    aplicarFiltros();
 }
