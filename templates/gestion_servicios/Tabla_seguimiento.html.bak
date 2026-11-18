@@ -1,0 +1,512 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Seguimiento servicio | COLTIG</title>
+
+    <link rel="stylesheet" href="{% static 'css/seguimiento.css' %}?v=4">
+
+    <style>
+        .table-scroll {
+            width: 100%;
+            max-width: 100%;
+            max-height: 65vh;
+            overflow: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .services-table {
+            width: 100%;
+            min-width: 900px;
+            table-layout: fixed;
+            border-collapse: collapse;
+        }
+
+        .services-table th,
+        .services-table td {
+            box-sizing: border-box;
+            overflow-wrap: anywhere;
+            word-break: normal;
+        }
+
+        .services-table thead th {
+            position: sticky;
+            top: 0;
+            z-index: 2;
+            background: #fff;
+        }
+
+        .services-table th:nth-child(1),
+        .services-table td:nth-child(1) {
+            width: 14%;
+        }
+
+        .services-table th:nth-child(2),
+        .services-table td:nth-child(2) {
+            width: 18%;
+        }
+
+        .services-table th:nth-child(3),
+        .services-table td:nth-child(3) {
+            width: 15%;
+        }
+
+        .services-table th:nth-child(4),
+        .services-table td:nth-child(4) {
+            width: 13%;
+        }
+
+        .services-table th:nth-child(5),
+        .services-table td:nth-child(5) {
+            width: 11%;
+        }
+
+        .services-table th:nth-child(6),
+        .services-table td:nth-child(6) {
+            width: 10%;
+        }
+
+        .services-table th:nth-child(7),
+        .services-table td:nth-child(7) {
+            width: 19%;
+        }
+
+        .acciones-servicio {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            flex-wrap: wrap;
+        }
+
+        .acciones-servicio form {
+            margin: 0;
+        }
+
+        .button-delete {
+            border: 1px solid #dc3545;
+            background: #fff;
+            color: #dc3545;
+            padding: 8px 10px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .button-delete:hover {
+            background: #dc3545;
+            color: #fff;
+        }
+
+        .services-table .circuit-cell {
+            overflow-wrap: anywhere;
+            word-break: break-word;
+        }
+
+        .phase-label.phase-cancelado,
+        .status-badge.status-cancelado {
+            display: inline-block;
+            padding: 5px 10px;
+            color: #991b1b;
+            background: #fee2e2;
+            border: 1px solid #fecaca;
+            border-radius: 999px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        @media (max-width: 700px) {
+            .table-scroll {
+                max-height: 60vh;
+            }
+        }
+    </style>
+
+    <script src="{% static 'js/seguimiento.js' %}" defer></script>
+</head>
+
+<body>
+
+    <div class="app-layout">
+
+        <!-- MENÚ LATERAL -->
+        <aside class="sidebar">
+
+            <a href="{% url 'dashboard' %}" class="brand">
+                <img src="{% static 'img/logo.png' %}" alt="Logo COLTIG">
+                <span>COLTIG</span>
+            </a>
+
+            <nav class="navigation" aria-label="Menú principal">
+
+                <a href="{% url 'seguimiento' %}" class="nav-link active">
+                    <img src="https://cdn-icons-png.flaticon.com/512/3313/3313788.png" alt="" class="nav-icon">
+                    <span>Seguimiento</span>
+                </a>
+
+                <a href="{% url 'cmdb' %}" class="nav-link">
+                    <img src="https://cdn-icons-png.flaticon.com/512/4505/4505756.png" alt="" class="nav-icon">
+                    <span>CMDB</span>
+                </a>
+
+                <a href="#" class="nav-link" data-placeholder="Usuarios">
+                    <img src="https://cdn-icons-png.flaticon.com/512/3330/33308.png" alt="" class="nav-icon">
+                    <span>Usuarios</span>
+                </a>
+
+            </nav>
+
+            <div class="sidebar-footer">
+                <span class="status-dot"></span>
+                Sistema COLTIG
+            </div>
+
+        </aside>
+
+        <!-- CONTENIDO PRINCIPAL -->
+        <main class="main-content">
+
+            <!-- BARRA SUPERIOR -->
+            <header class="topbar">
+
+                <div class="breadcrumb">
+                    <span>COLTIG</span>
+                    <span class="breadcrumb-separator">/</span>
+                    <strong>Seguimiento</strong>
+                </div>
+
+                <!-- PERFIL DE USUARIO -->
+                <div class="profile-menu-container">
+
+                    <button type="button" class="profile-button" id="profile-button" title="Menú de usuario"
+                        aria-label="Abrir menú de usuario" aria-expanded="false" aria-controls="profile-dropdown">
+
+                        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+
+                            <circle cx="12" cy="8" r="4"></circle>
+                            <path d="M4 21a8 8 0 0 1 16 0z"></path>
+
+                        </svg>
+
+                    </button>
+
+                    <div class="profile-dropdown" id="profile-dropdown" hidden>
+
+                        <form method="post" action="{% url 'logout' %}">
+                            {% csrf_token %}
+
+                            <button type="submit" id="logout-button">
+                                Salir
+                            </button>
+                        </form>
+
+                    </div>
+
+                </div>
+
+            </header>
+
+            <!-- SECCIÓN DE SEGUIMIENTO -->
+            <section class="content">
+
+                <!-- ENCABEZADO -->
+                <div class="page-heading">
+
+                    <div>
+
+                        <p class="eyebrow">
+                            GESTIÓN DE SERVICIOS
+                        </p>
+
+                        <h1>Seguimiento servicios</h1>
+
+                        <p class="page-description">
+                            Consulta la etapa actual y el avance de los servicios registrados.
+                        </p>
+
+                    </div>
+
+                    <span class="total-counter">
+                        <strong id="total-servicios">
+                            {{ servicios|length }}
+                        </strong>
+                        servicios
+                    </span>
+
+                </div>
+
+                <!-- TARJETA DE LA TABLA -->
+                <section class="table-card">
+
+                    <!-- FILTROS, BÚSQUEDA Y BOTÓN AGREGAR -->
+                    <div class="table-toolbar">
+
+                        <div class="filters">
+
+                            <!-- FILTRO POR ETAPA -->
+                            <label class="filter-control">
+
+                                <span class="visually-hidden">
+                                    Filtrar por etapa
+                                </span>
+
+                                <select id="filtro-estado">
+
+                                    <option value="">Todas las etapas</option>
+                                    <option value="VIABILIDAD">Viabilidad</option>
+                                    <option value="CONSTRUCCION">Construcción</option>
+                                    <option value="EQUIPOS">Equipos</option>
+                                    <option value="MIGRACION">Migración</option>
+                                    <option value="ENTREGA">Entrega</option>
+                                    <option value="FINALIZADO">Finalizado</option>
+                                    <option value="CANCELADO">Cancelado</option>
+
+                                </select>
+
+                            </label>
+
+                            <!-- BÚSQUEDA -->
+                            <label class="search-control">
+
+                                <span class="visually-hidden">
+                                    Buscar servicios
+                                </span>
+
+                                <input type="search" id="buscar-servicio" placeholder="Buscar circuito o cliente..."
+                                    autocomplete="off">
+
+                            </label>
+
+                        </div>
+
+                        <a href="{% url 'agregar_servicio' %}" class="button-export">
+
+                            <span aria-hidden="true">+</span>
+                            Agregar servicio
+
+                        </a>
+
+                    </div>
+
+                    <!-- TABLA DE SERVICIOS -->
+                    <div class="table-scroll">
+
+                        <table class="services-table">
+
+                            <thead>
+
+                                <tr>
+                                    <th scope="col">CIRCUITO</th>
+                                    <th scope="col">CLIENTE</th>
+                                    <th scope="col">SEDE</th>
+                                    <th scope="col">FASE</th>
+                                    <th scope="col">AVANCE</th>
+                                    <th scope="col">ESTADO</th>
+                                    <th scope="col">ACCIÓN</th>
+                                </tr>
+
+                            </thead>
+
+                            <tbody id="tabla-servicios">
+
+                                {% for servicio in servicios %}
+
+                                <tr data-circuito="{{ servicio.circuito }}"
+                                    data-estado="{% if servicio.estado_servicio == 'CANCELADO' %}CANCELADO{% else %}{{ servicio.fase_actual }}{% endif %}"
+                                    data-busqueda="{{ servicio.circuito }} {{ servicio.viabilidad.cliente|default:'' }} {{ servicio.viabilidad.sede|default:'' }}">
+
+                                    <!-- CIRCUITO -->
+                                    <td class="circuit-cell">
+                                        {{ servicio.circuito }}
+                                    </td>
+
+                                    <!-- CLIENTE -->
+                                    <td>
+                                        {{ servicio.viabilidad.cliente|default:"—" }}
+                                    </td>
+
+                                    <!-- SEDE -->
+                                    <td>
+                                        {{ servicio.viabilidad.sede|default:"—" }}
+                                    </td>
+
+                                    <!-- FASE ACTUAL -->
+                                    <td>
+
+                                        {% if servicio.estado_servicio == "CANCELADO" %}
+
+                                        <span class="phase-label phase-cancelado">
+                                            CANCELADO
+                                        </span>
+
+                                        {% else %}
+
+                                        <span class="phase-label">
+                                            {{ servicio.get_fase_actual_display }}
+                                        </span>
+
+                                        {% endif %}
+
+                                    </td>
+
+                                    <!-- AVANCE -->
+                                    <td>
+
+                                        <div class="progress-cell">
+
+                                            <div class="progress-track">
+
+                                                <span
+                                                    style="width: {% if servicio.estado_servicio == 'CANCELADO' %}0{% else %}{{ servicio.porcentaje_avance|default:0 }}{% endif %}%"></span>
+
+                                            </div>
+
+                                            <small>
+
+                                                {% if servicio.estado_servicio == "CANCELADO" %}
+                                                0%
+                                                {% else %}
+                                                {{ servicio.porcentaje_avance|default:0 }}%
+                                                {% endif %}
+
+                                            </small>
+
+                                        </div>
+
+                                    </td>
+
+                                    <!-- ESTADO OPERATIVO -->
+                                    <td>
+
+                                        {% if servicio.estado_servicio == "CANCELADO" %}
+
+                                        <span class="status-badge status-inactivo">
+                                            INACTIVO
+                                        </span>
+
+                                        {% else %}
+
+                                        <span class="status-badge status-activo">
+                                            ACTIVO
+                                        </span>
+
+                                        {% endif %}
+
+                                    </td>
+
+                                    <!-- ACCIÓN -->
+                                    <td>
+                                        <div class="acciones-servicio">
+
+                                            <a
+                                                href="{% url 'detalle_servicio' servicio.circuito %}"
+                                                class="button-detail">
+                                                Ver
+                                            </a>
+
+                                            {% if request.user.tipo_usuario == "0" %}
+                                            <form
+                                                method="POST"
+                                                action="{% url 'eliminar_servicio' servicio.circuito %}"
+                                                onsubmit="return confirm('¿Estás seguro de eliminar el servicio {{ servicio.circuito|escapejs }}? Esta acción no se puede deshacer.');">
+
+                                                {% csrf_token %}
+
+                                                <button type="submit" class="button-delete">
+                                                    Eliminar
+                                                </button>
+                                            </form>
+                                            {% endif %}
+
+                                        </div>
+                                    </td>
+
+                                </tr>
+
+                                {% empty %}
+
+                                <tr id="fila-vacia-inicial">
+
+                                    <td colspan="7">
+
+                                        <div class="empty-state">
+
+                                            <img src="https://cdn-icons-png.flaticon.com/512/864/864685.png" alt=""
+                                                class="empty-icon">
+
+                                            <h3>
+                                                No hay servicios registrados
+                                            </h3>
+
+                                            <p>
+                                                Cuando se registren servicios,
+                                                aparecerán en esta tabla.
+                                            </p>
+
+                                        </div>
+
+                                    </td>
+
+                                </tr>
+
+                                {% endfor %}
+
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+                    <!-- PIE DE TABLA -->
+                    <footer class="table-footer">
+
+                        <span id="texto-resultados">
+                            {{ servicios|length }} servicios encontrados
+                        </span>
+
+                        <span class="table-footer-note">
+                            COLTIG · Seguimiento integral
+                        </span>
+
+                    </footer>
+
+                </section>
+
+            </section>
+
+        </main>
+
+    </div>
+
+    <!-- CONFIRMACIÓN DE SERVICIO AGREGADO -->
+    {% if servicio_guardado %}
+    <div
+        id="confirmacion-servicio-guardado"
+        data-mensaje="Servicio guardado correctamente."
+        hidden
+    ></div>
+    {% endif %}
+
+    <!-- NOTIFICACIONES -->
+    <!-- MENSAJES DE DJANGO -->
+{% if messages %}
+<div class="messages-container" role="alert" aria-live="polite">
+    {% for message in messages %}
+    <div class="message message-{{ message.tags }}">
+        {{ message }}
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+<!-- NOTIFICACIONES -->
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+</body>
+
+</html>

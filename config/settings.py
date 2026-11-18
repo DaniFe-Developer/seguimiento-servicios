@@ -100,7 +100,7 @@ DATABASES = {
         "ENGINE": "django.db.backends.postgresql",
         "NAME": os.environ.get("COLTIG_DB_NAME", "coltig_db"),
         "USER": os.environ.get("COLTIG_DB_USER", "postgres"),
-        "PASSWORD": os.environ.get("COLTIG_DB_PASSWORD", ""),
+        "PASSWORD": os.environ.get("COLTIG_DB_PASSWORD", "postgres"),
         "HOST": os.environ.get("COLTIG_DB_HOST", "localhost"),
         "PORT": os.environ.get("COLTIG_DB_PORT", "5432"),
         "CONN_MAX_AGE": 60,
