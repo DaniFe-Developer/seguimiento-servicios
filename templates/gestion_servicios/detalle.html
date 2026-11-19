@@ -212,6 +212,12 @@
                            id="accion-formulario"
                            value="guardar">
 
+                    <!-- FASE QUE SE ESTÁ CORRIGIENDO EN UN SERVICIO FINALIZADO -->
+                    <input type="hidden"
+                           name="fase_edicion"
+                           id="fase-edicion"
+                           value="">
+
                     <!-- FASE 1: VIABILIDAD -->
                     <section class="form-content fase-contenido"
                              data-phase-panel="VIABILIDAD"
@@ -785,6 +791,20 @@
                                     Siguiente fase
                                 {% endif %}
                             </button>
+
+                        {% elif servicio.fase_actual == "FINALIZADO" and request.user.tipo_usuario == "0" %}
+                            <p class="servicio-finalizado-mensaje" role="status">
+                                Servicio finalizado. El Administrador puede corregir la información de cualquiera de sus fases.
+                                Las correcciones no reabren el servicio ni modifican su avance.
+                            </p>
+
+                            <button type="submit"
+                                    class="button-save"
+                                    id="btn-guardar-detalle"
+                                    data-action="guardar">
+                                Guardar corrección
+                            </button>
+
                         {% elif servicio.estado_servicio == "CANCELADO" %}
                             <p class="servicio-finalizado-mensaje" role="status">
                                 Este servicio está cancelado y disponible únicamente para consulta.

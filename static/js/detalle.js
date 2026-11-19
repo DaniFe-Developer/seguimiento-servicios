@@ -1,4 +1,3 @@
-
 /* =========================================================
    COLTIG — Detalle integral del servicio
    Archivo: static/js/detalle.js
@@ -206,8 +205,12 @@ function inicializarFases(detalle) {
         detalle.dataset.tipoUsuario || ""
     );
 
-    const esCliente = tipoUsuario === "CLIENTE";
+    const esAdmin = tipoUsuario === "0";
+    const esPM = tipoUsuario === "1";
+    const esSoporte = tipoUsuario === "2";
+    const esCliente = tipoUsuario === "3";
     const formulario = document.getElementById("form-detalle-servicio");
+    const campoFaseEdicion = document.getElementById("fase-edicion");
 
     let indiceRegistrado = fases.findIndex(
         (fase) => fase.codigo === faseGuardada
@@ -228,11 +231,22 @@ function inicializarFases(detalle) {
     }
 
     function esEditable(codigoFase) {
+        const faseValida = fases.some(
+            (fase) => fase.codigo === codigoFase
+        );
+
+        if (!faseValida) return false;
+
+        // El Administrador puede corregir cualquiera de las cinco fases
+        // cuando el servicio ya está finalizado.
+        if (esServicioFinalizado()) {
+            return esAdmin;
+        }
+
+        // En servicios activos, Admin y PM solo editan la fase actual.
         return (
-            !esCliente &&
-            !esServicioFinalizado() &&
-            codigoFase === faseGuardada &&
-            fases.some((fase) => fase.codigo === codigoFase)
+            (esAdmin || esPM) &&
+            codigoFase === faseGuardada
         );
     }
 
@@ -287,7 +301,7 @@ function inicializarFases(detalle) {
             if (aviso) {
                 aviso.hidden = puedeEditar;
 
-                if (esCliente) {
+                if (esCliente || esSoporte) {
                     aviso.textContent =
                         "Tu perfil tiene permisos de consulta.";
                 } else if (esServicioFinalizado()) {
@@ -391,8 +405,13 @@ function inicializarFases(detalle) {
         const fase = fases[indice];
         if (!fase) return;
 
-        // Solo se permite navegar a fases ya alcanzadas.
-        if (indice > indiceRegistrado) {
+        // En un servicio finalizado, el Administrador puede recorrer
+        // las cinco fases para realizar correcciones.
+        const adminCorrigeFinalizado =
+            esAdmin && esServicioFinalizado();
+
+        // En los demás casos solo se navega por fases ya alcanzadas.
+        if (indice > indiceRegistrado && !adminCorrigeFinalizado) {
             mostrarMensaje(
                 "Esta fase todavía no está habilitada para el circuito."
             );
@@ -429,7 +448,9 @@ function inicializarFases(detalle) {
             );
 
             const activo = codigo === fase.codigo;
-            const bloqueado = indiceBoton > indiceRegistrado;
+            const bloqueado =
+                indiceBoton > indiceRegistrado &&
+                !(esAdmin && esServicioFinalizado());
 
             boton.classList.toggle("active", activo);
             boton.classList.toggle(
@@ -467,7 +488,9 @@ function inicializarFases(detalle) {
         if (estado) {
             estado.textContent =
                 esServicioFinalizado()
-                    ? "Servicio finalizado"
+                    ? (esAdmin
+                        ? "Servicio finalizado · Corrección administrativa"
+                        : "Servicio finalizado · Solo consulta")
                     : indice === indiceRegistrado
                         ? "Fase actual"
                         : "Consulta de fase anterior";
@@ -512,6 +535,13 @@ function inicializarFases(detalle) {
         const puedeGuardar = faseSeleccionada &&
             esEditable(faseSeleccionada.codigo);
 
+        if (campoFaseEdicion) {
+            campoFaseEdicion.value =
+                esServicioFinalizado() && esAdmin && faseSeleccionada
+                    ? faseSeleccionada.codigo
+                    : "";
+        }
+
         if (!puedeGuardar) {
             event.preventDefault();
             mostrarMensaje("Esta fase está bloqueada para edición.");
@@ -548,8 +578,6 @@ function inicializarFases(detalle) {
 
     mostrarFase(indiceRegistrado);
 }
-
-
 /* =========================================================
    FORMULARIO PRINCIPAL
    ========================================================= */
@@ -687,8 +715,13 @@ function inicializarHistorial(detalle, fase) {
         detalle.dataset.tipoUsuario || ""
     );
 
+    const esAdmin = tipoUsuario === "0";
+    const esPM = tipoUsuario === "1";
+
+    // El historial de novedades permanece cerrado en servicios finalizados,
+    // incluso para el Administrador: solo se corrigen datos de las fases.
     const puedeEditar =
-        tipoUsuario !== "CLIENTE" &&
+        (esAdmin || esPM) &&
         faseActual === fase &&
         faseActual !== "FINALIZADO";
 
@@ -929,3 +962,4 @@ function inicializarHistorial(detalle, fase) {
 
     cargarHistorial();
 }
+

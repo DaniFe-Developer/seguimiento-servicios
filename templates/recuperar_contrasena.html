@@ -1,0 +1,62 @@
+
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>RECUPERAR CONTRASEÑA | COLTIG</title>
+
+    <!-- Se reutiliza el CSS del login -->
+    <link rel="stylesheet" href="{% static 'css/login.css' %}">
+</head>
+
+<body>
+
+    <main class="recovery-page">
+
+        <section class="recovery-container">
+
+            <!-- LOGO COLTIG -->
+            <div class="recovery-logo">
+                <img src="{% static 'img/logo.png' %}"
+                     alt="Logo COLTIG">
+            </div>
+
+            <!-- TÍTULO -->
+            <h1>Recuperar contraseña</h1>
+
+            <!-- TARJETA INFORMATIVA -->
+            <div class="recovery-card">
+
+                <div class="recovery-message">
+                    <p>
+                        Toda solicitud de recuperación de credenciales
+                        debe realizarse a través del correo electrónico:
+                    </p>
+
+                    <a href="mailto:SeguimientoCOLTIG@COLTIG.co">
+                        SeguimientoCOLTIG@COLTIG.co
+                    </a>
+                </div>
+
+                <!-- REGRESAR AL LOGIN -->
+                <a href="{% url 'login' %}" class="login-button recovery-button">
+                    Regresar
+                </a>
+
+            </div>
+
+            <!-- PIE DE PÁGINA -->
+            <footer class="recovery-footer">
+                COLTIG · Seguimiento Integral de Servicios Fijos
+            </footer>
+
+        </section>
+
+    </main>
+
+</body>
+</html>

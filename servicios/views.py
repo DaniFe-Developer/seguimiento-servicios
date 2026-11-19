@@ -911,6 +911,54 @@ def detalle_servicio_view(request, circuito):
                 )
                 return redirect("detalle_servicio", circuito=circuito)
 
+            # EDICIÓN EXCEPCIONAL DE SERVICIOS FINALIZADOS
+            # Solo el Administrador puede corregir cualquiera de sus fases.
+            # No se modifica la fase actual ni el porcentaje de avance.
+            if servicio.fase_actual == Servicio.Fase.FINALIZADO:
+                if not es_admin(request):
+                    messages.error(
+                        request,
+                        "Solo el Administrador puede editar servicios finalizados.",
+                    )
+                    return redirect("detalle_servicio", circuito=circuito)
+
+                if accion != "guardar":
+                    messages.error(
+                        request,
+                        "Un servicio finalizado solo permite guardar correcciones.",
+                    )
+                    return redirect("detalle_servicio", circuito=circuito)
+
+                fase_edicion = request.POST.get("fase_edicion", "").strip()
+
+                guardadores = {
+                    Servicio.Fase.VIABILIDAD: guardar_viabilidad,
+                    Servicio.Fase.CONSTRUCCION: guardar_construccion,
+                    Servicio.Fase.EQUIPOS: guardar_equipos,
+                    Servicio.Fase.MIGRACION: guardar_migracion,
+                    Servicio.Fase.ENTREGA: guardar_entrega,
+                }
+
+                guardar_fase = guardadores.get(fase_edicion)
+
+                if guardar_fase is None:
+                    messages.error(
+                        request,
+                        "Selecciona una fase válida para editar.",
+                    )
+                    return redirect("detalle_servicio", circuito=circuito)
+
+                guardado = guardar_fase(request, servicio)
+
+                if guardado:
+                    messages.success(
+                        request,
+                        f"La información de {fase_edicion} se actualizó correctamente. "
+                        "El servicio conserva su estado finalizado.",
+                    )
+
+                return redirect("detalle_servicio", circuito=circuito)
+
             # Toda acción distinta a cancelar queda bloqueada si el servicio no está activo.
             if servicio.estado_servicio != Servicio.Estado.ACTIVO:
                 messages.error(

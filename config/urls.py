@@ -1,3 +1,4 @@
+
 from django.contrib import admin
 from django.urls import path
 from django.shortcuts import render, redirect
@@ -21,6 +22,10 @@ from servicios.views import (
     eliminar_usuario_view,
 )
 
+
+# =====================================================
+# AUTENTICACIÓN
+# =====================================================
 
 def login_view(request):
     if request.method == "POST":
@@ -47,6 +52,10 @@ def login_view(request):
     return render(request, "index.html")
 
 
+def recuperar_contrasena_view(request):
+    return render(request, "recuperar_contrasena.html")
+
+
 def dashboard_view(request):
     if not request.user.is_authenticated:
         return redirect("login")
@@ -62,10 +71,22 @@ def logout_view(request):
     return redirect("dashboard")
 
 
+# =====================================================
+# RUTAS DEL SISTEMA
+# =====================================================
+
 urlpatterns = [
     path("admin/", admin.site.urls),
 
+    # AUTENTICACIÓN
     path("", login_view, name="login"),
+
+    path(
+        "recuperar-contrasena/",
+        recuperar_contrasena_view,
+        name="recuperar_contrasena",
+    ),
+
     path("dashboard/", dashboard_view, name="dashboard"),
     path("logout/", logout_view, name="logout"),
 
@@ -141,10 +162,7 @@ urlpatterns = [
         name="eliminar_servicio",
     ),
 
-    # =====================================================
     # GESTIÓN DE USUARIOS
-    # =====================================================
-
     path(
         "usuarios/",
         usuarios_view,
@@ -169,7 +187,6 @@ urlpatterns = [
         name="cambiar_estado_usuario",
     ),
 
-    # ELIMINAR USUARIO
     path(
         "usuarios/<str:id_usuario>/eliminar/",
         eliminar_usuario_view,
