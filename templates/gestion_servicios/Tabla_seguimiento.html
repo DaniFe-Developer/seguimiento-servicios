@@ -8,7 +8,7 @@
 
     <title>Seguimiento servicio | COLTIG</title>
 
-    <link rel="stylesheet" href="{% static 'css/seguimiento.css' %}?v=4">
+    <link rel="stylesheet" href="{% static 'css/seguimiento.css' %}?v=5">
 
 
 
@@ -169,12 +169,14 @@
 
                         </div>
 
+                        {% if request.user.tipo_usuario == "0" or request.user.tipo_usuario == "1" %}
                         <a href="{% url 'agregar_servicio' %}" class="button-export">
 
                             <span aria-hidden="true">+</span>
                             Agregar servicio
 
                         </a>
+                        {% endif %}
 
                     </div>
 
@@ -294,7 +296,7 @@
                                                 Ver
                                             </a>
 
-                                            {% if request.user.is_superuser or request.user.tipo_usuario == "0" or request.user.tipo_usuario == "ADMINISTRADOR" %}
+                                            {% if request.user.tipo_usuario == "0" %}
                                             <form
                                                 method="POST"
                                                 action="{% url 'eliminar_servicio' servicio.circuito %}"

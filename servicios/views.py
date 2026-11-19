@@ -52,6 +52,15 @@ def es_cliente(request):
     return getattr(request.user, "tipo_usuario", None) == "3"
 
 
+def es_admin(request):
+    return getattr(request.user, "tipo_usuario", None) == "0"
+
+
+def puede_editar(request):
+    """Solo Administrador (0) y Project Manager (1) pueden modificar."""
+    return getattr(request.user, "tipo_usuario", None) in ("0", "1")
+
+
 def obtener_servicio(circuito):
     return get_object_or_404(
         Servicio.objects.select_related(
@@ -131,9 +140,9 @@ def crear_actualizacion(request, circuito, modelo, fase):
             403,
         )
 
-    if es_cliente(request):
+    if not puede_editar(request):
         return respuesta_error(
-            "Tu perfil solo puede consultar la información.",
+            "Tu perfil no tiene permisos para registrar actualizaciones.",
             403,
         )
 
@@ -317,6 +326,11 @@ def seguimiento_view(request):
 def agregar_servicio_view(request):
     if not confidencialidad_confirmada(request):
         return redirect("dashboard")
+
+    # Solo Administrador y Project Manager pueden crear servicios.
+    if not puede_editar(request):
+        messages.error(request, "No tienes permisos para crear servicios.")
+        return redirect("seguimiento")
 
     plantilla = "gestion_servicios/agregar_servicio.html"
 
@@ -815,7 +829,8 @@ def detalle_servicio_view(request, circuito):
         return redirect("dashboard")
 
     if request.method == "POST":
-        if es_cliente(request):
+        # Solo Administrador y Project Manager pueden editar fases o cancelar.
+        if not puede_editar(request):
             messages.error(
                 request,
                 "Tu perfil solo puede consultar la información del servicio.",
