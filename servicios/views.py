@@ -1228,45 +1228,70 @@ def administrador_requerido(view_func):
     return wrapper
 
 
-@administrador_requerido
+@login_required
 def usuarios_view(request):
-    """Muestra el listado, buscador y contadores de usuarios."""
-    busqueda = request.GET.get("buscar", "").strip()
+    """
+    Administrador: listado y gestión de usuarios.
+    Perfiles 1, 2 y 3: consulta exclusiva de su propia información.
+    """
+    if not confidencialidad_confirmada(request):
+        return redirect("dashboard")
 
-    usuarios = Usuario.objects.all().order_by(
-        "first_name",
-        "last_name",
-        "username"
-    )
+    if es_administrador_usuario(request.user):
+        busqueda = request.GET.get("buscar", "").strip()
 
-    if busqueda:
-        usuarios = usuarios.filter(
-            Q(id_usuario__icontains=busqueda)
-            | Q(username__icontains=busqueda)
-            | Q(first_name__icontains=busqueda)
-            | Q(last_name__icontains=busqueda)
-            | Q(email__icontains=busqueda)
-            | Q(area__icontains=busqueda)
+        usuarios = Usuario.objects.all().order_by(
+            "first_name",
+            "last_name",
+            "username"
         )
 
-    contexto = {
-        "usuarios": usuarios,
-        "busqueda": busqueda,
-        "total_usuarios": Usuario.objects.count(),
-        "usuarios_activos": Usuario.objects.filter(
-            is_active=True
-        ).count(),
-        "usuarios_inactivos": Usuario.objects.filter(
-            is_active=False
-        ).count(),
-        "perfiles": PERFILES_VALIDOS,
-    }
+        if busqueda:
+            usuarios = usuarios.filter(
+                Q(id_usuario__icontains=busqueda)
+                | Q(username__icontains=busqueda)
+                | Q(first_name__icontains=busqueda)
+                | Q(last_name__icontains=busqueda)
+                | Q(email__icontains=busqueda)
+                | Q(area__icontains=busqueda)
+            )
 
-    return render(
+        contexto = {
+            "usuarios": usuarios,
+            "busqueda": busqueda,
+            "total_usuarios": Usuario.objects.count(),
+            "usuarios_activos": Usuario.objects.filter(
+                is_active=True
+            ).count(),
+            "usuarios_inactivos": Usuario.objects.filter(
+                is_active=False
+            ).count(),
+            "perfiles": PERFILES_VALIDOS,
+        }
+
+        return render(
+            request,
+            "usuarios/tabla_usuarios.html",
+            contexto
+        )
+
+    if request.user.tipo_usuario in ("1", "2", "3"):
+        return render(
+            request,
+            "usuarios/detalle_usuario.html",
+            {
+                "usuario": request.user,
+                "es_edicion": False,
+                "solo_consulta": True,
+                "perfiles": PERFILES_VALIDOS,
+            }
+        )
+
+    messages.error(
         request,
-        "usuarios/tabla_usuarios.html",
-        contexto
+        "Tu perfil no tiene permisos para acceder a este módulo."
     )
+    return redirect("dashboard")
 
 
 @administrador_requerido

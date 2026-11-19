@@ -1,4 +1,3 @@
-
 {% load static %}
 <!DOCTYPE html>
 <html lang="es">
@@ -30,26 +29,17 @@
             <nav class="navigation" aria-label="Menú principal">
 
                 <a href="{% url 'seguimiento' %}" class="nav-link">
-                    <img
-                        src="https://cdn-icons-png.flaticon.com/512/3313/3313788.png"
-                        alt=""
-                        class="nav-icon">
+                    <img src="https://cdn-icons-png.flaticon.com/512/3313/3313788.png" alt="" class="nav-icon">
                     <span>Seguimiento</span>
                 </a>
 
                 <a href="{% url 'cmdb' %}" class="nav-link active">
-                    <img
-                        src="https://cdn-icons-png.flaticon.com/512/4505/4505756.png"
-                        alt=""
-                        class="nav-icon">
+                    <img src="https://cdn-icons-png.flaticon.com/512/4505/4505756.png" alt="" class="nav-icon">
                     <span>CMDB</span>
                 </a>
 
-                <a href="#" class="nav-link">
-                    <img
-                        src="https://cdn-icons-png.flaticon.com/512/3330/33308.png"
-                        alt=""
-                        class="nav-icon">
+                 <a href="{% url 'usuarios' %}" class="nav-link active" aria-current="page">
+                    <img src="https://cdn-icons-png.flaticon.com/512/33/33308.png" alt="" class="nav-icon">
                     <span>Usuarios</span>
                 </a>
 
@@ -77,14 +67,8 @@
                 <!-- PERFIL -->
                 <div class="profile-menu-container">
 
-                    <button
-                        type="button"
-                        class="profile-button"
-                        id="profile-button"
-                        title="Menú de usuario"
-                        aria-label="Abrir menú de usuario"
-                        aria-expanded="false"
-                        aria-controls="profile-dropdown">
+                    <button type="button" class="profile-button" id="profile-button" title="Menú de usuario"
+                        aria-label="Abrir menú de usuario" aria-expanded="false" aria-controls="profile-dropdown">
 
                         <svg viewBox="0 0 24 24" aria-hidden="true">
                             <circle cx="12" cy="8" r="4"></circle>
@@ -136,9 +120,7 @@
                 </div>
 
                 <!-- TARJETA DE LA TABLA -->
-                <section
-                    class="table-card cmdb-table-card"
-                    aria-label="Base de datos de configuración">
+                <section class="table-card cmdb-table-card" aria-label="Base de datos de configuración">
 
                     <!-- HERRAMIENTAS -->
                     <div class="table-toolbar cmdb-toolbar">
@@ -173,10 +155,7 @@
                                     Buscar servicios
                                 </span>
 
-                                <input
-                                    type="search"
-                                    id="buscar-cmdb"
-                                    placeholder="Buscar circuito, cliente o sede..."
+                                <input type="search" id="buscar-cmdb" placeholder="Buscar circuito, cliente o sede..."
                                     autocomplete="off">
 
                             </label>
@@ -184,9 +163,7 @@
                         </div>
 
                         <!-- BOTÓN DESCARGAR A LA DERECHA -->
-                        <a
-                            href="{% url 'exportar_cmdb_excel' %}"
-                            class="button-export">
+                        <a href="{% url 'exportar_cmdb_excel' %}" class="button-export">
 
                             <span aria-hidden="true">↓</span>
                             Descargar CMDB
@@ -196,11 +173,8 @@
                     </div>
 
                     <!-- TABLA CMDB CON SCROLL INTERNO -->
-                    <div
-                        class="table-scroll cmdb-table-scroll"
-                        role="region"
-                        aria-label="Tabla CMDB; desplácese para consultar los circuitos"
-                        tabindex="0">
+                    <div class="table-scroll cmdb-table-scroll" role="region"
+                        aria-label="Tabla CMDB; desplácese para consultar los circuitos" tabindex="0">
 
                         <table class="services-table cmdb-table">
 
@@ -223,8 +197,7 @@
 
                                 {% for servicio in servicios %}
 
-                                <tr
-                                    data-fase="{% if servicio.estado_servicio == 'CANCELADO' %}CANCELADO{% else %}{{ servicio.fase_actual|default:''|upper }}{% endif %}"
+                                <tr data-fase="{% if servicio.estado_servicio == 'CANCELADO' %}CANCELADO{% else %}{{ servicio.fase_actual|default:''|upper }}{% endif %}"
                                     data-busqueda="{{ servicio.circuito }} {{ servicio.viabilidad.cliente|default:'' }} {{ servicio.viabilidad.sede|default:'' }}">
 
                                     <!-- CIRCUITO -->
@@ -260,9 +233,9 @@
                                     <!-- IP PÚBLICA -->
                                     <td>
                                         {% if servicio.equipos %}
-                                            {{ servicio.equipos.ip_publica|default:"—" }}
+                                        {{ servicio.equipos.ip_publica|default:"—" }}
                                         {% else %}
-                                            —
+                                        —
                                         {% endif %}
                                     </td>
 
@@ -270,9 +243,9 @@
                                     <td>
                                         <span class="phase-label">
                                             {% if servicio.estado_servicio == "CANCELADO" %}
-                                                CANCELADO
+                                            CANCELADO
                                             {% else %}
-                                                {{ servicio.get_fase_actual_display }}
+                                            {{ servicio.get_fase_actual_display }}
                                             {% endif %}
                                         </span>
                                     </td>
@@ -280,25 +253,23 @@
                                     <!-- ESTADO OPERATIVO -->
                                     <td>
                                         {% if servicio.estado_servicio == "ACTIVO" %}
-                                            <span class="status-badge status-activo">
-                                                ACTIVO
-                                            </span>
+                                        <span class="status-badge status-activo">
+                                            ACTIVO
+                                        </span>
                                         {% elif servicio.estado_servicio == "CANCELADO" %}
-                                            <span class="status-badge status-cancelado">
-                                                INACTIVO
-                                            </span>
+                                        <span class="status-badge status-cancelado">
+                                            INACTIVO
+                                        </span>
                                         {% else %}
-                                            <span class="status-badge">
-                                                INACTIVO
-                                            </span>
+                                        <span class="status-badge">
+                                            INACTIVO
+                                        </span>
                                         {% endif %}
                                     </td>
 
                                     <!-- ACCIÓN -->
                                     <td>
-                                        <a
-                                            href="{% url 'detalle_servicio' servicio.circuito %}"
-                                            class="button-detail">
+                                        <a href="{% url 'detalle_servicio' servicio.circuito %}" class="button-detail">
                                             Ver
                                         </a>
                                     </td>
@@ -353,10 +324,11 @@
 
     </div>
 
-  
+
 
     <!-- JavaScript compartido: Seguimiento y CMDB -->
     <script src="{% static 'js/seguimiento.js' %}" defer></script>
 
 </body>
+
 </html>
