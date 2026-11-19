@@ -1,0 +1,258 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% if es_edicion %}Editar usuario{% else %}Crear usuario{% endif %} | COLTIG</title>
+
+    <link rel="stylesheet" href="{% static 'css/seguimiento.css' %}?v=5">
+    <link rel="stylesheet" href="{% static 'css/usuarios.css' %}?v=1">
+
+    <script src="{% static 'js/seguimiento.js' %}" defer></script>
+    <script src="{% static 'js/usuarios.js' %}" defer></script>
+</head>
+
+<body>
+<div class="app-layout">
+
+    <!-- MENÚ LATERAL -->
+    <aside class="sidebar">
+        <a href="{% url 'dashboard' %}" class="brand">
+            <img src="{% static 'img/logo.png' %}" alt="Logo COLTIG">
+            <span>COLTIG</span>
+        </a>
+
+        <nav class="navigation" aria-label="Menú principal">
+            <a href="{% url 'seguimiento' %}" class="nav-link">
+                <img src="https://cdn-icons-png.flaticon.com/512/3313/3313788.png"
+                     alt="" class="nav-icon">
+                <span>Seguimiento</span>
+            </a>
+
+            <a href="{% url 'cmdb' %}" class="nav-link">
+                <img src="https://cdn-icons-png.flaticon.com/512/4505/4505756.png"
+                     alt="" class="nav-icon">
+                <span>CMDB</span>
+            </a>
+
+            <a href="{% url 'usuarios' %}" class="nav-link active" aria-current="page">
+                <img src="https://cdn-icons-png.flaticon.com/512/3330/33308.png"
+                     alt="" class="nav-icon">
+                <span>Usuarios</span>
+            </a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <span class="status-dot"></span>
+            Sistema COLTIG
+        </div>
+    </aside>
+
+    <!-- CONTENIDO PRINCIPAL -->
+    <main class="main-content">
+
+        <!-- BARRA SUPERIOR -->
+        <header class="topbar">
+            <div class="breadcrumb">
+                <span>COLTIG</span>
+                <span class="breadcrumb-separator">/</span>
+                <a href="{% url 'usuarios' %}">Usuarios</a>
+                <span class="breadcrumb-separator">/</span>
+                <strong>{% if es_edicion %}Editar usuario{% else %}Nuevo usuario{% endif %}</strong>
+            </div>
+
+            <div class="profile-menu-container">
+                <button
+                    type="button"
+                    class="profile-button"
+                    id="profile-button"
+                    title="Menú de usuario"
+                    aria-label="Abrir menú de usuario"
+                    aria-expanded="false"
+                    aria-controls="profile-dropdown">
+                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                        <circle cx="12" cy="8" r="4"></circle>
+                        <path d="M4 21a8 8 0 0 1 16 0z"></path>
+                    </svg>
+                </button>
+
+                <div class="profile-dropdown" id="profile-dropdown" hidden>
+                    <form method="post" action="{% url 'logout' %}">
+                        {% csrf_token %}
+                        <button type="submit" id="logout-button">Salir</button>
+                    </form>
+                </div>
+            </div>
+        </header>
+
+        <!-- FORMULARIO -->
+        <section class="content usuarios-content">
+            <div class="page-heading">
+                <div>
+                    <p class="eyebrow">ADMINISTRACIÓN DEL SISTEMA</p>
+                    <h1>{% if es_edicion %}Editar usuario{% else %}Registrar usuario{% endif %}</h1>
+                    <p class="page-description">
+                        {% if es_edicion %}
+                            Actualiza la información y el perfil de acceso del usuario.
+                        {% else %}
+                            Registra una nueva cuenta para acceder a COLTIG.
+                        {% endif %}
+                    </p>
+                </div>
+            </div>
+
+            <section class="table-card usuarios-form-card">
+                <form method="post"
+                      action="{% if es_edicion %}{% url 'detalle_usuario' usuario.id_usuario %}{% else %}{% url 'crear_usuario' %}{% endif %}"
+                      class="usuarios-form"
+                      id="formulario-usuario">
+                    {% csrf_token %}
+
+                    <div class="usuarios-form-grid">
+
+                        <div class="usuarios-field">
+                            <label for="id_usuario">Cédula</label>
+                            <input
+                                type="text"
+                                id="id_usuario"
+                                name="id_usuario"
+                                maxlength="20"
+                                value="{% if usuario %}{{ usuario.id_usuario }}{% else %}{{ datos.id_usuario|default:'' }}{% endif %}"
+                                {% if es_edicion %}readonly{% else %}required{% endif %}
+                                autocomplete="off">
+                            {% if es_edicion %}
+                                <small>La cédula es el identificador del usuario y no se puede modificar.</small>
+                            {% endif %}
+                        </div>
+
+                        <div class="usuarios-field">
+                            <label for="username">Nombre de usuario</label>
+                            <input
+                                type="text"
+                                id="username"
+                                name="username"
+                                maxlength="150"
+                                value="{% if datos %}{{ datos.username }}{% elif usuario %}{{ usuario.username }}{% endif %}"
+                                required
+                                autocomplete="username">
+                        </div>
+
+                        <div class="usuarios-field">
+                            <label for="first_name">Nombres</label>
+                            <input
+                                type="text"
+                                id="first_name"
+                                name="first_name"
+                                value="{% if datos %}{{ datos.first_name }}{% elif usuario %}{{ usuario.first_name }}{% endif %}"
+                                autocomplete="given-name">
+                        </div>
+
+                        <div class="usuarios-field">
+                            <label for="last_name">Apellidos</label>
+                            <input
+                                type="text"
+                                id="last_name"
+                                name="last_name"
+                                value="{% if datos %}{{ datos.last_name }}{% elif usuario %}{{ usuario.last_name }}{% endif %}"
+                                autocomplete="family-name">
+                        </div>
+
+                        <div class="usuarios-field">
+                            <label for="email">Correo electrónico</label>
+                            <input
+                                type="email"
+                                id="email"
+                                name="email"
+                                value="{% if datos %}{{ datos.email }}{% elif usuario %}{{ usuario.email }}{% endif %}"
+                                autocomplete="email">
+                        </div>
+
+                        <div class="usuarios-field">
+                            <label for="area">Área</label>
+                            <input
+                                type="text"
+                                id="area"
+                                name="area"
+                                value="{% if datos %}{{ datos.area }}{% elif usuario %}{{ usuario.area }}{% endif %}"
+                                autocomplete="organization">
+                        </div>
+
+                        <div class="usuarios-field">
+                            <label for="tipo_usuario">Perfil de acceso</label>
+                            <select id="tipo_usuario" name="tipo_usuario" required>
+                                <option value="">Selecciona un perfil</option>
+                                {% for codigo, nombre_perfil in perfiles.items %}
+                                    <option
+                                        value="{{ codigo }}"
+                                        {% if datos and datos.tipo_usuario == codigo %}selected
+                                        {% elif usuario and usuario.tipo_usuario == codigo %}selected
+                                        {% endif %}>
+                                        {{ nombre_perfil }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="usuarios-password-section">
+                        <h2>Seguridad de la cuenta</h2>
+                        {% if es_edicion %}
+                            <p>Si no deseas cambiar la contraseña, deja estos campos vacíos.</p>
+                        {% else %}
+                            <p>Define una contraseña para el nuevo usuario.</p>
+                        {% endif %}
+
+                        <div class="usuarios-form-grid">
+                            <div class="usuarios-field">
+                                <label for="password">
+                                    {% if es_edicion %}Nueva contraseña{% else %}Contraseña{% endif %}
+                                </label>
+                                <input
+                                    type="password"
+                                    id="password"
+                                    name="password"
+                                    autocomplete="new-password"
+                                    {% if not es_edicion %}required{% endif %}>
+                            </div>
+
+                            <div class="usuarios-field">
+                                <label for="confirmar_password">Confirmar contraseña</label>
+                                <input
+                                    type="password"
+                                    id="confirmar_password"
+                                    name="confirmar_password"
+                                    autocomplete="new-password"
+                                    {% if not es_edicion %}required{% endif %}>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="usuarios-form-actions">
+                        <a href="{% url 'usuarios' %}" class="button-detail">
+                            Cancelar
+                        </a>
+                        <button type="submit" class="button-export">
+                            {% if es_edicion %}Guardar cambios{% else %}Crear usuario{% endif %}
+                        </button>
+                    </div>
+                </form>
+            </section>
+        </section>
+    </main>
+</div>
+
+<!-- NOTIFICACIONES DE DJANGO -->
+{% if messages %}
+    <div class="messages-container" role="alert" aria-live="polite">
+        {% for message in messages %}
+            <div class="message message-{{ message.tags }}">
+                {{ message }}
+            </div>
+        {% endfor %}
+    </div>
+{% endif %}
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

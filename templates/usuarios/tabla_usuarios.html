@@ -1,0 +1,285 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Usuarios | COLTIG</title>
+
+    <link rel="stylesheet" href="{% static 'css/seguimiento.css' %}?v=5">
+    <link rel="stylesheet" href="{% static 'css/usuarios.css' %}?v=1">
+
+    <script src="{% static 'js/seguimiento.js' %}" defer></script>
+    <script src="{% static 'js/usuarios.js' %}" defer></script>
+</head>
+
+<body>
+    <div class="app-layout">
+
+        <!-- MENÚ LATERAL -->
+        <aside class="sidebar">
+            <a href="{% url 'dashboard' %}" class="brand">
+                <img src="{% static 'img/logo.png' %}" alt="Logo COLTIG">
+                <span>COLTIG</span>
+            </a>
+
+            <nav class="navigation" aria-label="Menú principal">
+                <a href="{% url 'seguimiento' %}" class="nav-link">
+                    <img src="https://cdn-icons-png.flaticon.com/512/3313/3313788.png" alt="" class="nav-icon">
+                    <span>Seguimiento</span>
+                </a>
+
+                <a href="{% url 'cmdb' %}" class="nav-link">
+                    <img src="https://cdn-icons-png.flaticon.com/512/4505/4505756.png" alt="" class="nav-icon">
+                    <span>CMDB</span>
+                </a>
+
+                <a href="{% url 'usuarios' %}" class="nav-link active" aria-current="page">
+                    <img src="https://cdn-icons-png.flaticon.com/512/3330/33308.png" alt="" class="nav-icon">
+                    <span>Usuarios</span>
+                </a>
+            </nav>
+
+            <div class="sidebar-footer">
+                <span class="status-dot"></span>
+                Sistema COLTIG
+            </div>
+        </aside>
+
+        <!-- CONTENIDO PRINCIPAL -->
+        <main class="main-content">
+
+            <!-- BARRA SUPERIOR -->
+            <header class="topbar">
+                <div class="breadcrumb">
+                    <span>COLTIG</span>
+                    <span class="breadcrumb-separator">/</span>
+                    <strong>Usuarios</strong>
+                </div>
+
+                <div class="profile-menu-container">
+                    <button type="button" class="profile-button" id="profile-button" title="Menú de usuario"
+                        aria-label="Abrir menú de usuario" aria-expanded="false" aria-controls="profile-dropdown">
+
+                        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                            <circle cx="12" cy="8" r="4"></circle>
+                            <path d="M4 21a8 8 0 0 1 16 0z"></path>
+                        </svg>
+                    </button>
+
+                    <div class="profile-dropdown" id="profile-dropdown" hidden>
+                        <form method="post" action="{% url 'logout' %}">
+                            {% csrf_token %}
+                            <button type="submit" id="logout-button">Salir</button>
+                        </form>
+                    </div>
+                </div>
+            </header>
+
+            <!-- SECCIÓN DE USUARIOS -->
+            <section class="content usuarios-content">
+
+                <!-- ENCABEZADO -->
+                <div class="page-heading">
+                    <div>
+                        <p class="eyebrow">ADMINISTRACIÓN DEL SISTEMA</p>
+                        <h1>Gestión de usuarios</h1>
+                        <p class="page-description">
+                            Consulta, registra y administra los usuarios y sus perfiles de acceso a COLTIG.
+                        </p>
+                    </div>
+
+                    <span class="total-counter">
+                        <strong>{{ total_usuarios }}</strong>
+                        usuarios
+                    </span>
+                </div>
+
+                <!-- INDICADORES -->
+                <div class="usuarios-resumen">
+                    <article class="usuario-resumen-card">
+                        <span class="usuario-resumen-label">Total usuarios</span>
+                        <strong>{{ total_usuarios }}</strong>
+                    </article>
+
+                    <article class="usuario-resumen-card">
+                        <span class="usuario-resumen-label">Usuarios activos</span>
+                        <strong>{{ usuarios_activos }}</strong>
+                    </article>
+
+                    <article class="usuario-resumen-card">
+                        <span class="usuario-resumen-label">Usuarios inactivos</span>
+                        <strong>{{ usuarios_inactivos }}</strong>
+                    </article>
+                </div>
+
+                <!-- TABLA DE USUARIOS -->
+                <section class="table-card usuarios-table-card" aria-label="Listado de usuarios">
+
+                    <div class="table-toolbar usuarios-toolbar">
+
+                        <!-- BUSCADOR -->
+                        <form method="get" action="{% url 'usuarios' %}" class="filters usuarios-filters">
+                            <label class="search-control usuarios-search">
+                                <span class="visually-hidden">Buscar usuarios</span>
+                                <input type="search" name="buscar" id="buscar-usuario" value="{{ busqueda }}"
+                                    placeholder="Buscar cédula, nombre, correo o área..." autocomplete="off">
+                            </label>
+
+                            <button type="submit" class="button-detail">
+                                Buscar
+                            </button>
+
+                            {% if busqueda %}
+                            <a href="{% url 'usuarios' %}" class="button-detail">
+                                Limpiar
+                            </a>
+                            {% endif %}
+                        </form>
+
+                        <a href="{% url 'crear_usuario' %}" class="button-export">
+                            <span aria-hidden="true">+</span>
+                            Crear usuario
+                        </a>
+                    </div>
+
+                    <div class="table-scroll usuarios-table-scroll" role="region"
+                        aria-label="Tabla de usuarios; desplácese para consultar los registros" tabindex="0">
+
+                        <table class="services-table usuarios-table">
+                            <thead>
+                                <tr>
+                                    <th scope="col">CÉDULA</th>
+                                    <th scope="col">USUARIO</th>
+                                    <th scope="col">NOMBRE</th>
+                                    <th scope="col">CORREO</th>
+                                    <th scope="col">ÁREA</th>
+                                    <th scope="col">PERFIL</th>
+                                    <th scope="col">ESTADO</th>
+                                    <th scope="col">ACCIÓN</th>
+                                </tr>
+                            </thead>
+
+                            <tbody id="tabla-usuarios">
+                                {% for usuario in usuarios %}
+                                <tr>
+                                    <td class="circuit-cell">
+                                        {{ usuario.id_usuario }}
+                                    </td>
+
+                                    <td>{{ usuario.username }}</td>
+
+                                    <td>
+                                        {{ usuario.first_name }} {{ usuario.last_name }}
+                                    </td>
+
+                                    <td>{{ usuario.email|default:"—" }}</td>
+
+                                    <td>{{ usuario.area|default:"—" }}</td>
+
+                                    <td>
+                                        {% if usuario.tipo_usuario == "0" %}
+                                        Administrador
+                                        {% elif usuario.tipo_usuario == "1" %}
+                                        Project Manager
+                                        {% elif usuario.tipo_usuario == "2" %}
+                                        Soporte
+                                        {% elif usuario.tipo_usuario == "3" %}
+                                        Cliente
+                                        {% else %}
+                                        Sin perfil
+                                        {% endif %}
+                                    </td>
+
+                                    <td>
+                                        {% if usuario.is_active %}
+                                        <span class="status-badge status-activo">
+                                            ACTIVO
+                                        </span>
+                                        {% else %}
+                                        <span class="status-badge status-inactivo">
+                                            INACTIVO
+                                        </span>
+                                        {% endif %}
+                                    </td>
+
+                                    <td>
+                                        <div class="acciones-servicio usuarios-actions">
+
+                                            {% if usuario.id_usuario %}
+
+                                            <a href="{% url 'detalle_usuario' usuario.id_usuario %}"
+                                                class="button-detail">
+                                                Ver / Editar
+                                            </a>
+
+                                            {% if usuario.pk != request.user.pk %}
+
+                                            <form method="post"
+                                                action="{% url 'cambiar_estado_usuario' usuario.id_usuario %}"
+                                                onsubmit="return confirm('¿Confirmas esta acción?');">
+                                                {% csrf_token %}
+
+                                                <button type="submit"
+                                                    class="{% if usuario.is_active %}button-delete{% else %}button-detail{% endif %}">
+                                                    {% if usuario.is_active %}Desactivar{% else %}Activar{% endif %}
+                                                </button>
+                                            </form>
+
+                                            <form method="post" action="{% url 'eliminar_usuario' usuario.id_usuario %}"
+                                                onsubmit="return confirm('¿Eliminar definitivamente este usuario?');">
+                                                {% csrf_token %}
+
+                                                <button type="submit" class="button-delete">
+                                                    Eliminar
+                                                </button>
+                                            </form>
+
+                                            {% endif %}
+
+                                            {% else %}
+
+                                            <span class="status-badge status-inactivo">
+                                                Identificador pendiente
+                                            </span>
+
+                                            {% endif %}
+
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- PIE DE TABLA -->
+                    <footer class="table-footer">
+                        <span id="texto-resultados">
+                            {{ usuarios|length }} usuarios encontrados
+                        </span>
+                        <span class="table-footer-note">
+                            COLTIG · Administración de usuarios
+                        </span>
+                    </footer>
+                </section>
+            </section>
+        </main>
+    </div>
+
+    <!-- NOTIFICACIONES DE DJANGO -->
+    {% if messages %}
+    <div class="messages-container" role="alert" aria-live="polite">
+        {% for message in messages %}
+        <div class="message message-{{ message.tags }}">
+            {{ message }}
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+
+</html>

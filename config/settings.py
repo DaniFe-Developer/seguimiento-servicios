@@ -189,3 +189,10 @@ EMAIL_BACKEND = (
 
 # Modelo de usuario personalizado de COLTIG
 AUTH_USER_MODEL = "servicios.Usuario"
+# ==========================================
+# AUTENTICACIÓN
+# ==========================================
+
+LOGIN_URL = "login"
+LOGIN_REDIRECT_URL = "dashboard"
+LOGOUT_REDIRECT_URL = "login"

@@ -1,11 +1,15 @@
-
 import json
 import logging
 from io import BytesIO
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth import update_session_auth_hash
+from django.contrib.auth.password_validation import validate_password
 from django.db import IntegrityError, transaction
+from django.db.models.deletion import ProtectedError
+from django.db.models import Q
+from django.core.exceptions import ValidationError
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -28,6 +32,7 @@ from .models import (
     Entrega,
     ActualizacionViabilidad,
     ActualizacionConstruccion,
+    Usuario,
 )
 
 logger = logging.getLogger(__name__)
@@ -1177,3 +1182,327 @@ def eliminar_servicio_view(request, circuito):
     )
 
     return redirect("seguimiento")
+
+
+# =========================================================
+# GESTIÓN DE USUARIOS
+# =========================================================
+
+PERFILES_VALIDOS = {
+    "0": "Administrador",
+    "1": "Project Manager",
+    "2": "Soporte",
+    "3": "Cliente",
+}
+
+
+def es_administrador_usuario(usuario):
+    """
+    Reconoce al Administrador de COLTIG y al superusuario técnico.
+    Esta función es exclusiva del módulo de gestión de usuarios.
+    """
+    return usuario.is_authenticated and (
+        usuario.is_superuser or usuario.tipo_usuario == "0"
+    )
+
+
+def administrador_requerido(view_func):
+    """Restringe la gestión de usuarios al Administrador."""
+    from functools import wraps
+
+    @wraps(view_func)
+    @login_required
+    def wrapper(request, *args, **kwargs):
+        if not es_administrador_usuario(request.user):
+            messages.error(
+                request,
+                "No tienes permisos para acceder al módulo de usuarios."
+            )
+            return redirect("dashboard")
+
+        if not confidencialidad_confirmada(request):
+            return redirect("dashboard")
+
+        return view_func(request, *args, **kwargs)
+
+    return wrapper
+
+
+@administrador_requerido
+def usuarios_view(request):
+    """Muestra el listado, buscador y contadores de usuarios."""
+    busqueda = request.GET.get("buscar", "").strip()
+
+    usuarios = Usuario.objects.all().order_by(
+        "first_name",
+        "last_name",
+        "username"
+    )
+
+    if busqueda:
+        usuarios = usuarios.filter(
+            Q(id_usuario__icontains=busqueda)
+            | Q(username__icontains=busqueda)
+            | Q(first_name__icontains=busqueda)
+            | Q(last_name__icontains=busqueda)
+            | Q(email__icontains=busqueda)
+            | Q(area__icontains=busqueda)
+        )
+
+    contexto = {
+        "usuarios": usuarios,
+        "busqueda": busqueda,
+        "total_usuarios": Usuario.objects.count(),
+        "usuarios_activos": Usuario.objects.filter(
+            is_active=True
+        ).count(),
+        "usuarios_inactivos": Usuario.objects.filter(
+            is_active=False
+        ).count(),
+        "perfiles": PERFILES_VALIDOS,
+    }
+
+    return render(
+        request,
+        "usuarios/tabla_usuarios.html",
+        contexto
+    )
+
+
+@administrador_requerido
+def detalle_usuario_view(request, id_usuario=None):
+    """
+    Formulario reutilizable para crear y editar usuarios.
+    La cédula, que es la clave primaria, no se modifica al editar.
+    """
+    es_edicion = id_usuario is not None
+    usuario = (
+        get_object_or_404(Usuario, id_usuario=id_usuario)
+        if es_edicion
+        else None
+    )
+
+    if request.method == "POST":
+        datos = request.POST
+
+        cedula = datos.get("id_usuario", "").strip()
+        username = datos.get("username", "").strip()
+        nombre = datos.get("first_name", "").strip()
+        apellido = datos.get("last_name", "").strip()
+        correo = datos.get("email", "").strip()
+        area = datos.get("area", "").strip()
+        perfil = datos.get("tipo_usuario", "").strip()
+        password = datos.get("password", "")
+        confirmar_password = datos.get("confirmar_password", "")
+
+        errores = []
+
+        if not es_edicion:
+            if not cedula:
+                errores.append("La cédula es obligatoria.")
+            elif Usuario.objects.filter(id_usuario=cedula).exists():
+                errores.append(
+                    "Ya existe un usuario con esa cédula."
+                )
+
+        if not username:
+            errores.append(
+                "El nombre de usuario es obligatorio."
+            )
+        elif Usuario.objects.filter(
+            username=username
+        ).exclude(
+            pk=usuario.pk if usuario else None
+        ).exists():
+            errores.append(
+                "Ese nombre de usuario ya está registrado."
+            )
+
+        if perfil not in PERFILES_VALIDOS:
+            errores.append("Selecciona un perfil válido.")
+
+        if not es_edicion and not password:
+            errores.append("La contraseña es obligatoria.")
+
+        if password:
+            if password != confirmar_password:
+                errores.append("Las contraseñas no coinciden.")
+            else:
+                candidato = usuario or Usuario(
+                    id_usuario=cedula,
+                    username=username,
+                    email=correo,
+                    first_name=nombre,
+                    last_name=apellido,
+                )
+                try:
+                    validate_password(password, candidato)
+                except ValidationError as exc:
+                    errores.extend(exc.messages)
+
+        # Un administrador no puede quitarse su propio perfil.
+        if usuario and usuario.pk == request.user.pk:
+            if perfil != "0":
+                errores.append(
+                    "No puedes quitarte tu propio perfil de Administrador."
+                )
+
+        if errores:
+            for error in errores:
+                messages.error(request, error)
+
+            return render(
+                request,
+                "usuarios/detalle_usuario.html",
+                {
+                    "usuario": usuario,
+                    "es_edicion": es_edicion,
+                    "perfiles": PERFILES_VALIDOS,
+                    "datos": datos,
+                }
+            )
+
+        with transaction.atomic():
+            if usuario is None:
+                usuario = Usuario(
+                    id_usuario=cedula,
+                    is_active=True,
+                    is_staff=False,
+                    is_superuser=False,
+                )
+
+            usuario.username = username
+            usuario.first_name = nombre
+            usuario.last_name = apellido
+            usuario.email = correo
+            usuario.area = area
+            usuario.tipo_usuario = perfil
+
+            if password:
+                usuario.set_password(password)
+
+            usuario.save()
+
+        if password and request.user.pk == usuario.pk:
+            update_session_auth_hash(request, usuario)
+
+        messages.success(
+            request,
+            "Usuario actualizado correctamente."
+            if es_edicion
+            else "Usuario creado correctamente."
+        )
+
+        return redirect(
+            "detalle_usuario",
+            id_usuario=usuario.id_usuario
+        )
+
+    return render(
+        request,
+        "usuarios/detalle_usuario.html",
+        {
+            "usuario": usuario,
+            "es_edicion": es_edicion,
+            "perfiles": PERFILES_VALIDOS,
+        }
+    )
+
+
+@login_required
+@require_POST
+@administrador_requerido
+def cambiar_estado_usuario_view(request, id_usuario):
+    """Activa o desactiva una cuenta; nunca elimina registros."""
+    with transaction.atomic():
+        usuario = get_object_or_404(
+            Usuario.objects.select_for_update(),
+            id_usuario=id_usuario
+        )
+
+        if usuario.pk == request.user.pk and usuario.is_active:
+            messages.error(
+                request,
+                "No puedes desactivar tu propio usuario."
+            )
+            return redirect("usuarios")
+
+        if usuario.is_active:
+            if es_administrador_usuario(usuario):
+                administradores_activos = Usuario.objects.filter(
+                    is_active=True
+                ).filter(
+                    Q(tipo_usuario="0") | Q(is_superuser=True)
+                ).count()
+
+                if administradores_activos <= 1:
+                    messages.error(
+                        request,
+                        "No puedes desactivar al último administrador activo."
+                    )
+                    return redirect("usuarios")
+
+            usuario.is_active = False
+            mensaje = "Usuario desactivado correctamente."
+        else:
+            usuario.is_active = True
+            mensaje = "Usuario activado correctamente."
+
+        usuario.save(update_fields=["is_active"])
+
+    messages.success(request, mensaje)
+    return redirect("usuarios")
+
+@login_required
+@require_POST
+@administrador_requerido
+def eliminar_usuario_view(request, id_usuario):
+    """Elimina físicamente un usuario; solo el Administrador puede hacerlo."""
+    try:
+        with transaction.atomic():
+            usuario = get_object_or_404(
+                Usuario.objects.select_for_update(),
+                id_usuario=id_usuario
+            )
+
+            # Evitar que el administrador elimine su propia cuenta.
+            if usuario.pk == request.user.pk:
+                messages.error(
+                    request,
+                    "No puedes eliminar el usuario con el que tienes la sesión iniciada."
+                )
+                return redirect("usuarios")
+
+            # No permitir eliminar al último administrador activo.
+            if usuario.is_active and es_administrador_usuario(usuario):
+                administradores_activos = Usuario.objects.filter(
+                    is_active=True
+                ).filter(
+                    Q(tipo_usuario="0") | Q(is_superuser=True)
+                ).count()
+
+                if administradores_activos <= 1:
+                    messages.error(
+                        request,
+                        "No puedes eliminar al último administrador activo."
+                    )
+                    return redirect("usuarios")
+
+            nombre_usuario = usuario.get_full_name() or usuario.username
+            usuario.delete()
+
+    except ProtectedError:
+        messages.error(
+            request,
+            "No se puede eliminar este usuario porque tiene registros relacionados "
+            "que están protegidos. Conserva el usuario o revisa sus relaciones "
+            "antes de intentar eliminarlo."
+        )
+        return redirect("usuarios")
+
+    messages.success(
+        request,
+        f"El usuario {nombre_usuario} fue eliminado de la base de datos."
+    )
+    return redirect("usuarios")
+

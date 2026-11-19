@@ -1,4 +1,3 @@
-
 from django.contrib import admin
 from django.urls import path
 from django.shortcuts import render, redirect
@@ -16,6 +15,10 @@ from servicios.views import (
     cmdb_view,
     exportar_cmdb_excel,
     eliminar_servicio_view,
+    usuarios_view,
+    detalle_usuario_view,
+    cambiar_estado_usuario_view,
+    eliminar_usuario_view,
 )
 
 
@@ -61,16 +64,19 @@ def logout_view(request):
 
 urlpatterns = [
     path("admin/", admin.site.urls),
+
     path("", login_view, name="login"),
     path("dashboard/", dashboard_view, name="dashboard"),
     path("logout/", logout_view, name="logout"),
 
+    # CONFIDENCIALIDAD
     path(
         "confirmar-confidencialidad/",
         confirmar_confidencialidad,
         name="confirmar_confidencialidad",
     ),
 
+    # SEGUIMIENTO
     path(
         "seguimiento/",
         seguimiento_view,
@@ -127,11 +133,46 @@ urlpatterns = [
         exportar_cmdb_excel,
         name="exportar_cmdb_excel",
     ),
-    
-    path(
-    "servicios/<str:circuito>/eliminar/",
-    eliminar_servicio_view,
-    name="eliminar_servicio"
-),
-]
 
+    # ELIMINAR SERVICIO
+    path(
+        "servicios/<str:circuito>/eliminar/",
+        eliminar_servicio_view,
+        name="eliminar_servicio",
+    ),
+
+    # =====================================================
+    # GESTIÓN DE USUARIOS
+    # =====================================================
+
+    path(
+        "usuarios/",
+        usuarios_view,
+        name="usuarios",
+    ),
+
+    path(
+        "usuarios/nuevo/",
+        detalle_usuario_view,
+        name="crear_usuario",
+    ),
+
+    path(
+        "usuarios/<str:id_usuario>/",
+        detalle_usuario_view,
+        name="detalle_usuario",
+    ),
+
+    path(
+        "usuarios/<str:id_usuario>/estado/",
+        cambiar_estado_usuario_view,
+        name="cambiar_estado_usuario",
+    ),
+
+    # ELIMINAR USUARIO
+    path(
+        "usuarios/<str:id_usuario>/eliminar/",
+        eliminar_usuario_view,
+        name="eliminar_usuario",
+    ),
+]
