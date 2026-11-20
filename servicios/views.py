@@ -1282,10 +1282,12 @@ def usuarios_view(request):
     Administrador: listado y gestión de usuarios.
     Perfiles 1, 2 y 3: consulta exclusiva de su propia información.
     """
-    if not confidencialidad_confirmada(request):
-        return redirect("dashboard")
-
+    # El Administrador conserva la confirmación de confidencialidad
+    # antes de consultar el listado y administrar otras cuentas.
     if es_administrador_usuario(request.user):
+        if not confidencialidad_confirmada(request):
+            return redirect("dashboard")
+
         busqueda = request.GET.get("buscar", "").strip()
 
         usuarios = Usuario.objects.all().order_by(
@@ -1323,7 +1325,7 @@ def usuarios_view(request):
             contexto
         )
 
-    if request.user.tipo_usuario in ("1", "2", "3"):
+    if getattr(request.user, "tipo_usuario", None) in ("1", "2", "3"):
         return render(
             request,
             "usuarios/detalle_usuario.html",
